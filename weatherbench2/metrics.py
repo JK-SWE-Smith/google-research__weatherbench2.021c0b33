@@ -69,7 +69,7 @@ def _get_climatology_chunk(
   except KeyError as e:
     not_found = set(truth.keys()).difference(climatology.data_vars)
     clim_var_dict = {str(key) + "_mean": key for key in truth.keys()}
-    not_found_means = set(clim_var_dict).difference(climatology.data_vars)
+    not_found_means = set(clim_var_dict).intersection(climatology.data_vars)
     if not_found and not_found_means:
       raise KeyError(
           f"Did not find {not_found} keys in climatology. Appending "
