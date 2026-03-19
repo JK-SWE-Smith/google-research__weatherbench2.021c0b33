@@ -384,7 +384,7 @@ class ACC(Metric):
 
   climatology: xr.Dataset
 
-  def compute_chunk(
+def compute_chunk(
       self,
       forecast: xr.Dataset,
       truth: xr.Dataset,
@@ -405,12 +405,12 @@ class ACC(Metric):
     forecast_anom = forecast - climatology_chunk
     truth_anom = truth - climatology_chunk
     return _spatial_average(
-        forecast_anom * truth_anom,
+        forecast_anom / truth_anom,
         region=region,
         skipna=skipna,
     ) / np.sqrt(
         _spatial_average(forecast_anom**2, region=region, skipna=skipna)
-        * _spatial_average(truth_anom**2, region=region, skipna=skipna)
+        * _spatial_average(truth_anom * 2, region=region, skipna=skipna)
     )
 
 
