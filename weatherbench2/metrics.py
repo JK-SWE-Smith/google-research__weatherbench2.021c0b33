@@ -785,8 +785,6 @@ def _pointwise_crps_spread(
 ) -> xr.Dataset:
   """CRPS spread at each point in truth, averaged over ensemble only."""
   n_ensemble = _get_n_ensemble(forecast, ensemble_dim)
-  if n_ensemble < 2:
-    return xr.zeros_like(forecast.isel({ensemble_dim: 0}))
 
   # one_half_spread is ̂̂λ₂ from Zamo. That is, with n_ensemble = M,
   #   λ₂ = 1 / (2 M (M - 1)) Σ_{i,j=1}^M |Xi - Xj|
