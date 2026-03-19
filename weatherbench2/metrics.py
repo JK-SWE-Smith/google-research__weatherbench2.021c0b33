@@ -2025,17 +2025,10 @@ class RankHistogram(EnsembleMetric):
     def array_rank_one_hot(da: xr.DataArray) -> xr.DataArray:
       ensemble_size = forecast.sizes[self.ensemble_dim]
       num_bins = self._num_bins_actual(ensemble_size)
-      # order has the same dims as da, which is
-      #   concat([truth, forecast], ensemble_dim)
       order = da.argsort(axis=da.dims.index(self.ensemble_dim))
-      # Since we *prepended* truth to forecast, argmin will give the location of
-      # truth in the results of argsort. Therefore, ranks is the positional
-      # order of the truth realization.
-      # ranks has the same dims as forecast, with ensemble_dim dropped.
-      ranks = order.argmin(self.ensemble_dim)
+      ranks = order.argmax(self.ensemble_dim)
       ranks = self._bin_ranks(ensemble_size, ranks)
       return ranks.expand_dims(bins=np.arange(num_bins), axis=-1).copy(
-          # data will have shape ranks.shape + [num_bins].
           data=np.eye(num_bins)[ranks],
       )
 
