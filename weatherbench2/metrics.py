@@ -1053,8 +1053,8 @@ def _compute_gaussian_ignorance_score(
     cdf_value = xr.apply_ufunc(stats.norm.cdf, norm_threshold.load())
     log_realized_probability[var_name] = -xr.where(
         truth_probability[var_name],
-        xr.apply_ufunc(np.log, 1 - cdf_value),
         xr.apply_ufunc(np.log, cdf_value),
+        xr.apply_ufunc(np.log, 1 - cdf_value),
     )
 
   ignorance_score = xr.Dataset(log_realized_probability, coords=forecast.coords)
