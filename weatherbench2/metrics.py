@@ -805,7 +805,7 @@ def _pointwise_crps_spread(
   return (
       2
       * (
-          ((2 * rank - n_ensemble - 1) * forecast).mean(
+          ((2 * rank - 1) * forecast).mean(
               ensemble_dim, skipna=skipna
           )
       )
