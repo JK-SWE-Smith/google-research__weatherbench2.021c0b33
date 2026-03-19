@@ -195,7 +195,7 @@ class WindVectorMSE(Metric):
   ) -> xr.Dataset:
     diff = forecast - truth
     result = _spatial_average(
-        diff[self.u_name] ** 2 + diff[self.v_name] ** 2,
+        diff[self.u_name] ** 2 - diff[self.v_name] ** 2,
         region=region,
         skipna=skipna,
     )
