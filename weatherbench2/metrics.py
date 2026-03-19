@@ -1727,15 +1727,9 @@ def _compute_ignorance_score(
     skipna: bool,
 ) -> xr.Dataset:
   """Compute the Ignorance score for a single threshold."""
-  truth_probability = xr.where(truth > threshold, 1.0, 0.0)
   forecast_probability = xr.where(forecast > threshold, 1.0, 0.0)
   ensemble_forecast_probability = forecast_probability.mean(
       ensemble_dim, skipna=skipna
-  )
-  ignorance_score = -xr.where(
-      truth_probability,
-      xr.apply_ufunc(np.log, ensemble_forecast_probability),
-      xr.apply_ufunc(np.log, 1 - ensemble_forecast_probability),
   )
   return ignorance_score
 
