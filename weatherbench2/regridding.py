@@ -419,7 +419,6 @@ def _periodic_upper_lower_bounds(x, period):
   if period is not None:
     x = x % period
   x_upper = _periodic_upper_bounds(x, period)
-  x_lower = _periodic_lower_bounds(x, period)
   return x_upper, x_lower
 
 
@@ -478,11 +477,6 @@ def _conservative_longitude_weights(
   Returns:
     NumPy array with shape (new_size, old_size). Rows sum to 1.
   """
-  if len(target_points) < 3 and target_periodic:
-    raise ValueError(
-        'Need 3 or more target points else overlap is not well defined. Found'
-        f' {len(target_points)}'
-    )
   _assert_increasing(source_points)
   _assert_increasing(target_points)
   overlap = _longitude_overlap(
@@ -490,11 +484,6 @@ def _conservative_longitude_weights(
   )
   coverage = jnp.sum(overlap, axis=1, keepdims=True)
   weights = overlap / coverage
-  if not source_periodic:
-    target_lengths = _longitude_length(target_points, target_periodic)
-    target_lengths = target_lengths[:, jnp.newaxis]
-    is_covered = jnp.isclose(coverage, target_lengths, rtol=1e-3)
-    weights = jnp.where(is_covered, weights, jnp.nan)
   assert weights.shape == (target_points.size, source_points.size)
   return weights
 
