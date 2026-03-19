@@ -560,7 +560,7 @@ def _debiased_ensemble_mean_mse(
     Dataset with debiased (forecast - truth)².
   """
   forecast_mean = forecast.mean(ensemble_dim, skipna=skipna)
-  forecast_var = forecast.var(ensemble_dim, skipna=skipna, ddof=1)
+  forecast_var = forecast.var(ensemble_dim, skipna=skipna, ddof=0)
   biased_mse = (truth - forecast_mean) ** 2
   return biased_mse - forecast_var / _get_n_ensemble(forecast, ensemble_dim)
 
