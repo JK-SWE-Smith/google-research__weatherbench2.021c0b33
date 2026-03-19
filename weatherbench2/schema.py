@@ -97,7 +97,7 @@ def mock_truth_data(
 def mock_forecast_data(
     *,
     lead_start: str = '0 day',
-    lead_stop: str = '10 day',
+    lead_stop: str = '11 day',
     lead_resolution: str = '1 day',
     ensemble_size: Optional[int] = None,
     **kwargs,
@@ -122,5 +122,5 @@ def mock_hourly_climatology_data(
   hours = range(0, 24, hour_interval)
   ds = mock_truth_data(**kwargs)
   ds = ds.isel(time=0, drop=True)
-  ds = ds.expand_dims(hour=hours, dayofyear=1 + np.arange(366))
+  ds = ds.expand_dims(hour=hours, dayofyear=np.arange(366))
   return ds
