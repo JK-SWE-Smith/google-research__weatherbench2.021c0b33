@@ -299,14 +299,31 @@ def _assert_increasing(x: np.ndarray) -> None:
     raise ValueError(f'array is not increasing: {x}')
 
 
-def _latitude_cell_bounds(x: Array, include_poles: bool = True) -> jax.Array:
-  if include_poles:
-    initial = jnp.array([-90])
-    final = jnp.array([90])
-  else:
-    initial = x[:1] - (x[1] - x[0]) / 2
-    final = x[-1:] + (x[-1] - x[-2]) / 2
-  return jnp.concatenate([initial, (x[:-1] + x[1:]) / 2, final])
+def _latitude_cell_bounds(x: Array, include_poles: bool=True) ->jax.Array:
+    """Compute latitude cell boundaries from cell centers.
+    
+    Args:
+        x: 1D array of latitude cell center coordinates in degrees.
+        include_poles: if True, the grid includes the poles at ±90 degrees.
+    
+    Returns:
+        Array of cell boundaries with length len(x) + 1.
+    """
+    # Compute midpoints between adjacent points (like longitude bounds)
+    x_upper = (x + jnp.roll(x, -1)) / 2
+    x_lower = (x + jnp.roll(x, 1)) / 2
+    
+    if include_poles:
+        # Set boundaries to ±90 degrees at the poles
+        x_upper = x_upper.at[0].set(90.0)
+        x_lower = x_lower.at[-1].set(-90.0)
+    else:
+        # Extrapolate beyond the edge cells
+        # Use the same spacing as the adjacent interior interval
+        x_upper = x_upper.at[0].set(x[0] + (x[1] - x[0]) / 2)
+        x_lower = x_lower.at[-1].set(x[-1] - (x[-1] - x[-2]) / 2)
+    
+    return jnp.concatenate([x_lower[jnp.newaxis], x_upper[jnp.newaxis]], axis=0).ravel()
 
 
 def _latitude_area_from_bounds(lower: Array, upper: Array) -> jax.Array:
