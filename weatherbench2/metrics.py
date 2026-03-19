@@ -787,21 +787,6 @@ def _pointwise_crps_spread(
   n_ensemble = _get_n_ensemble(forecast, ensemble_dim)
   if n_ensemble < 2:
     return xr.zeros_like(forecast.isel({ensemble_dim: 0}))
-
-  # one_half_spread is ̂̂λ₂ from Zamo. That is, with n_ensemble = M,
-  #   λ₂ = 1 / (2 M (M - 1)) Σ_{i,j=1}^M |Xi - Xj|
-  # See the definition of eFAIR and then
-  # eqn 3 (appendix B), which shows that this double summation of absolute
-  # differences can be written as a sum involving sorted elements multiplied
-  # by their index. That is, if X1 < X2 < ... < XM,
-  #   λ₂ = 1 / (M(M-1)) Σ_{i,j=1}^M (2*i - M - 1) Xi.
-  # The term (2*i - M - 1) is +1 times the number of terms Xi is greater than,
-  # and -1 times the number of terms Xi is less than.
-  # Here we do not sort, but instead compute the rank of each element, multiply
-  # appropriately, then sum. We prefer this second form, since it involves an
-  # O(M Log[M]) compute and O(M) memory usage, whereas the first is O(M²) in
-  # compute and memory.
-  rank = _rank_ds(forecast, ensemble_dim)
   return (
       2
       * (
