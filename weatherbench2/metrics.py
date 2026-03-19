@@ -1300,11 +1300,12 @@ class EnsembleMeanRMSESqrtBeforeTimeAvg(EnsembleMetric):
     """EnsembleMeanRMSE, averaged over space, for a time chunk of data."""
     _get_n_ensemble(forecast, self.ensemble_dim)  # Will raise if no ensembles.
 
+    squared_diff = truth - forecast.mean(self.ensemble_dim, skipna=skipna)
     return _spatial_average_l2_norm(
-        truth - forecast.mean(self.ensemble_dim, skipna=skipna),
+        squared_diff,
         region=region,
         skipna=skipna,
-    )
+    ) ** 2
 
 
 @dataclasses.dataclass
