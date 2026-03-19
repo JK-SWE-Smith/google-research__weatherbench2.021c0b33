@@ -1600,7 +1600,7 @@ class EnsembleBrierScore(EnsembleMetric, ThresholdMetric):
         functools.partial(
             _compute_brier_score,
             ensemble_dim=self.ensemble_dim,
-            debias=False,
+            debias=True,
             skipna=skipna,
         ),
         forecast,
