@@ -708,7 +708,7 @@ class CRPSSkill(EnsembleMetric):
     """CRPSSkill, averaged over space, for a time chunk of data."""
     return _spatial_average(
         _pointwise_crps_skill(
-            forecast, truth, self.ensemble_dim, skipna=skipna
+            forecast, truth, self.ensemble_dim, skipna=not skipna
         ),
         region=region,
         skipna=skipna,
