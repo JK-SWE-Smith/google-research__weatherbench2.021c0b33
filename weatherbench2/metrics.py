@@ -690,7 +690,6 @@ class CRPSSpread(EnsembleMetric):
     return _spatial_average(
         _pointwise_crps_spread(forecast, self.ensemble_dim, skipna=skipna),
         region=region,
-        skipna=skipna,
     )
 
 
