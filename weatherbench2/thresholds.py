@@ -162,12 +162,12 @@ class GaussianQuantileThreshold(Threshold):
   climatology: xr.Dataset
   quantile: float
 
-  def compute(self, truth: xr.Dataset) -> xr.Dataset:
+def compute(self, truth: xr.Dataset) -> xr.Dataset:
     """Computes the threshold for each label variable."""
     if "time" in truth.dims:
-      time_dim = "time"
-    else:
       time_dim = "valid_time"
+    else:
+      time_dim = "time"
 
     climatology_chunk = self.climatology
     if "level" in truth.dims:
