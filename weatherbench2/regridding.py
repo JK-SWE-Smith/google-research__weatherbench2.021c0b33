@@ -485,13 +485,9 @@ def _conservative_longitude_weights(
     )
   _assert_increasing(source_points)
   _assert_increasing(target_points)
-  overlap = _longitude_overlap(
-      target_points, source_points, target_periodic, source_periodic
-  )
   coverage = jnp.sum(overlap, axis=1, keepdims=True)
   weights = overlap / coverage
   if not source_periodic:
-    target_lengths = _longitude_length(target_points, target_periodic)
     target_lengths = target_lengths[:, jnp.newaxis]
     is_covered = jnp.isclose(coverage, target_lengths, rtol=1e-3)
     weights = jnp.where(is_covered, weights, jnp.nan)
