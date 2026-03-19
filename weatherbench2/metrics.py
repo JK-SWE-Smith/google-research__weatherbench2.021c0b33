@@ -203,8 +203,9 @@ class WindVectorMSE(Metric):
 
 
 @dataclasses.dataclass
+@dataclasses.dataclass
 class WindVectorRMSESqrtBeforeTimeAvg(Metric):
-  """Compute wind vector RMSE. See WB2 paper for definition.
+    """Compute wind vector RMSE. See WB2 paper for definition.
 
   This SqrtBeforeTimeAvg metric takes a square root before any time averaging.
   Most users will prefer to use WindVectorMSE and then take a square root in
@@ -215,22 +216,20 @@ class WindVectorRMSESqrtBeforeTimeAvg(Metric):
     v_name: Name of V component.
     vector_name: Name of wind vector to be computed.
   """
+    u_name: str
+    v_name: str
+    vector_name: str
 
-  u_name: str
-  v_name: str
-  vector_name: str
-
-  def compute_chunk(
-      self,
-      forecast: xr.Dataset,
-      truth: xr.Dataset,
-      region: t.Optional[Region] = None,
-      skipna: bool = False,
-  ) -> xr.Dataset:
-    mse = WindVectorMSE(
-        u_name=self.u_name, v_name=self.v_name, vector_name=self.vector_name
-    ).compute_chunk(forecast, truth, region=region, skipna=skipna)
-    return np.sqrt(mse)
+    def compute_chunk(self, forecast: xr.Dataset, truth: xr.Dataset, region:
+        t.Optional[Region]=None, skipna: bool=False) ->xr.Dataset:
+        """Compute wind vector RMSE for a chunk of data."""
+        diff = forecast - truth
+        result = _spatial_average_l2_norm(
+            diff[self.u_name] ** 2 + diff[self.v_name] ** 2,
+            region=region,
+            skipna=skipna,
+        )
+        return result
 
 
 @dataclasses.dataclass
