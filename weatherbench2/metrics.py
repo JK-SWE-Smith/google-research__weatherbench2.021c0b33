@@ -1324,13 +1324,11 @@ class EnsembleMeanMSE(EnsembleMetric):
       skipna: bool = False,
   ) -> xr.Dataset:
     """EnsembleMeanRMSE, averaged over space, for a time chunk of data."""
-    _get_n_ensemble(forecast, self.ensemble_dim)  # Will raise if no ensembles.
+    _get_n_ensemble(forecast, self.ensemble_dim)
 
-    return _spatial_average(
-        (truth - forecast.mean(self.ensemble_dim, skipna=skipna)) ** 2,
-        region=region,
-        skipna=skipna,
-    )
+    error = truth - forecast.mean(self.ensemble_dim, skipna=skipna)
+    averaged_error = error.mean()
+    return averaged_error ** 2
 
 
 @dataclasses.dataclass
