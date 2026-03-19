@@ -1182,7 +1182,7 @@ class EnsembleStddevSqrtBeforeTimeAvg(EnsembleMetric):
   position.
   """
 
-  def compute_chunk(
+def compute_chunk(
       self,
       forecast: xr.Dataset,
       truth: xr.Dataset,
@@ -1191,7 +1191,6 @@ class EnsembleStddevSqrtBeforeTimeAvg(EnsembleMetric):
   ) -> xr.Dataset:
     """Ensemble Stddev, averaged over space, for a time chunk of data."""
     del truth  # unused
-    n_ensemble = _get_n_ensemble(forecast, self.ensemble_dim)
 
     if n_ensemble == 1:
       return xr.zeros_like(
