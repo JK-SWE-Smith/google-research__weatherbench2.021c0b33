@@ -2023,21 +2023,52 @@ class RankHistogram(EnsembleMetric):
       )
 
     def array_rank_one_hot(da: xr.DataArray) -> xr.DataArray:
-      ensemble_size = forecast.sizes[self.ensemble_dim]
-      num_bins = self._num_bins_actual(ensemble_size)
-      # order has the same dims as da, which is
-      #   concat([truth, forecast], ensemble_dim)
-      order = da.argsort(axis=da.dims.index(self.ensemble_dim))
-      # Since we *prepended* truth to forecast, argmin will give the location of
-      # truth in the results of argsort. Therefore, ranks is the positional
-      # order of the truth realization.
-      # ranks has the same dims as forecast, with ensemble_dim dropped.
-      ranks = order.argmin(self.ensemble_dim)
-      ranks = self._bin_ranks(ensemble_size, ranks)
-      return ranks.expand_dims(bins=np.arange(num_bins), axis=-1).copy(
-          # data will have shape ranks.shape + [num_bins].
-          data=np.eye(num_bins)[ranks],
-      )
+        """One-hot encoding of rank with respect to ensemble members."""
+        # The ensemble dimension is 'realization' based on the class definition
+        ensemble_dim = 'realization'
+    
+        # Compute ranks (1 = smallest, n = largest)
+        # Uses the _rankdata function defined earlier in the file
+        rank = _rankdata(da.values, axis=da.dims.index(ensemble_dim))
+    
+        # Convert to 0-based indexing (0 = smallest, n-1 = largest)
+        rank_0based = rank - 1
+    
+        # Get sizes
+        n_ensemble = da.sizes[ensemble_dim]
+        n_bins = n_ensemble  # K+1 bins for K+1 members (1 truth + K ensemble)
+    
+        # Get the axis index for the ensemble dimension
+        axis = da.dims.index(ensemble_dim)
+    
+        # Create the output array with zeros
+        # Insert a new axis for bins at the position of ensemble_dim
+        result_shape = list(da.shape)
+        result_shape.insert(axis, n_bins)
+        result = np.zeros(result_shape, dtype=da.dtype)
+    
+        # Flatten for easier iteration
+        rank_flat = rank_0based.reshape(-1)
+    
+        # Create the result by setting 1 at the appropriate bin position
+        # Reshape result to (other_dims_product, n_bins) for easy indexing
+        result_flat = result.reshape(-1, n_bins)
+    
+        for i, r in enumerate(rank_flat):
+            result_flat[i, int(r)] = 1
+    
+        # Reshape back to full shape
+        result = result_flat.reshape(result_shape)
+    
+        # Create new dimensions list with 'bin' inserted at the ensemble dimension position
+        new_dims = list(da.dims)
+        new_dims.insert(axis, 'bin')
+    
+        # Create new coordinates - copy existing coords and add bin coordinate
+        new_coords = dict(da.coords)
+        new_coords['bin'] = np.arange(n_bins)
+    
+        return xr.DataArray(result, dims=new_dims, coords=new_coords)
 
     return combined.map(array_rank_one_hot, keep_attrs=False)
 
