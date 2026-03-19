@@ -466,7 +466,7 @@ class SpatialSEEPS(Metric):
     result = result.astype("int").where(da.notnull())
     return result
 
-  def compute_chunk(
+def compute_chunk(
       self,
       forecast: xr.Dataset,
       truth: xr.Dataset,
@@ -498,9 +498,6 @@ class SpatialSEEPS(Metric):
       das.append(xr.concat(mat, dim=out.truth_cat))
     scoring_matrix = 0.5 * xr.concat(das, dim=out.forecast_cat)
     scoring_matrix = scoring_matrix.compute()
-
-    # Take dot product
-    result = xr.dot(out, scoring_matrix, dims=("forecast_cat", "truth_cat"))
 
     # Mask out p1 thresholds
     result = result.where(self.p1 < self.max_p1, np.nan)
