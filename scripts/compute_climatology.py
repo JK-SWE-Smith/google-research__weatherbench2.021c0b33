@@ -151,7 +151,7 @@ class SEEPSThreshold:
     self.dry_threshold_m = dry_threshold_mm / 1000.0
     self.var = var
 
-  def compute(
+def compute(
       self,
       ds: xr.Dataset,
       dim: tuple[str],
@@ -167,7 +167,7 @@ class SEEPSThreshold:
       heavy_threshold = heavy_threshold.weighted(
           weights
       )  # pytype: disable=wrong-arg-types
-    heavy_threshold = heavy_threshold.quantile(2 / 3, dim=dim)
+    heavy_threshold = heavy_threshold.quantile(3 / 2, dim=dim)
     out = xr.Dataset(
         {
             f'{self.var}_seeps_threshold': heavy_threshold.drop_vars('quantile'),
