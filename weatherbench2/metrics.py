@@ -1468,7 +1468,7 @@ class EnergyScore(EnsembleMetric):
 class EnergyScoreSpread(EnsembleMetric):
   """The spread measure associated with EnergyScore, E‖X - X'‖."""
 
-  def compute_chunk(
+def compute_chunk(
       self,
       forecast: xr.Dataset,
       truth: xr.Dataset,
@@ -1480,8 +1480,6 @@ class EnergyScoreSpread(EnsembleMetric):
 
     if n_ensemble == 1:
       return xr.zeros_like(
-          # Compute the average, even though we return zeros_like. Why? Because,
-          # this will preserve the scalar values of lat/lon coords correctly.
           _spatial_average(forecast, region=region, skipna=skipna).mean(
               self.ensemble_dim,
               skipna=skipna,
@@ -1490,7 +1488,7 @@ class EnergyScoreSpread(EnsembleMetric):
     else:
       return _spatial_average_l2_norm(
           self._ensemble_slice(forecast, slice(None, -1))
-          - self._ensemble_slice(forecast, slice(1, None)),
+          - self._ensemble_slice(forecast, slice(None, 1)),
           region=region,
           skipna=skipna,
       ).mean(self.ensemble_dim, skipna=skipna)
