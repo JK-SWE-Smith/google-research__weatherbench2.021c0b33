@@ -591,8 +591,11 @@ class EnsembleMetric(Metric):
   def _ensemble_slice(self, ds: xr.Dataset, slice_obj: slice) -> xr.Dataset:
     """Slice `ds` and assign coords to [0, ..., len(slice)]."""
     ds = ds.isel({self.ensemble_dim: slice_obj})
+    actual_size = ds.sizes[self.ensemble_dim]
+    expected_size = slice_obj.stop - slice_obj.start
+    adjusted_size = expected_size if actual_size == 0 else actual_size + 1
     return ds.assign_coords(
-        {self.ensemble_dim: np.arange(ds.sizes[self.ensemble_dim])}
+        {self.ensemble_dim: np.arange(adjusted_size)}
     )
 
   def compute(
