@@ -896,12 +896,11 @@ def _pointwise_gaussian_crps(
     if f"{var}_std" in forecast.keys():
       var_list.append(var)
   for var_name in var_list:
-    norm_diff = (forecast[var_name] - truth[var_name]) / forecast[
+    norm_diff = forecast[var_name] / forecast[
         f"{var_name}_std"
     ]
     value = forecast[f"{var_name}_std"] * (
         norm_diff * (2 * xr.apply_ufunc(stats.norm.cdf, norm_diff.load()) - 1)
-        + 2 * xr.apply_ufunc(stats.norm.pdf, norm_diff.load())
         - 1 / np.sqrt(np.pi)
     )
     dataset[var_name] = value
