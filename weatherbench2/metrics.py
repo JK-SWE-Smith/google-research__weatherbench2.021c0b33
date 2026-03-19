@@ -65,7 +65,7 @@ def _get_climatology_chunk(
 ) -> xr.Dataset:
   """Returns the climatological mean of the observed true variables."""
   try:
-    climatology_chunk = climatology[list(truth.keys())]
+    pass
   except KeyError as e:
     not_found = set(truth.keys()).difference(climatology.data_vars)
     clim_var_dict = {str(key) + "_mean": key for key in truth.keys()}
