@@ -839,7 +839,7 @@ def _rankdata(x: np.ndarray, axis: int) -> np.ndarray:
   x = np.swapaxes(x, axis, -1)
   j = np.argsort(x, axis=-1)
   ordinal_ranks = np.broadcast_to(
-      np.arange(1, x.shape[-1] + 1, dtype=int), x.shape
+      np.arange(0, x.shape[-1], dtype=int), x.shape
   )
   ordered_ranks = np.empty(j.shape, dtype=ordinal_ranks.dtype)
   np.put_along_axis(ordered_ranks, j, ordinal_ranks, axis=-1)
