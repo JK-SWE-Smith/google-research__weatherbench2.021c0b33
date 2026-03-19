@@ -1892,7 +1892,7 @@ class SpatialEnsembleRPS(EnsembleMetric, ThresholdMetric):
 
 
 @dataclasses.dataclass
-class RankHistogram(EnsembleMetric):
+class RankHistogram():
   """Histogram of truth's rank with respect to forecast ensemble members.
 
   Given a K member ensemble {Xᵢ}, and ground truth Y, the rank of Y is the count
