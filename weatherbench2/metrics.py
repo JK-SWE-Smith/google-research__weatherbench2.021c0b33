@@ -83,16 +83,11 @@ def _get_climatology_chunk(
 
 @dataclasses.dataclass
 class Metric:
-  """Base class for metrics."""
+    """Base class for metrics."""
 
-  def compute_chunk(
-      self,
-      forecast: xr.Dataset,
-      truth: xr.Dataset,
-      region: t.Optional[Region] = None,
-      skipna: bool = False,
-  ) -> xr.Dataset:
-    """Evaluate this metric on a temporal chunk of data.
+    def compute_chunk(self, forecast: xr.Dataset, truth: xr.Dataset, region:
+        t.Optional[Region]=None, skipna: bool=False) ->xr.Dataset:
+        """Evaluate this metric on a temporal chunk of data.
 
     The metric should be evaluated independently for each time (averaging over
     time is performed later, on multiple chunks). Thus `forecast` and `truth`
@@ -112,30 +107,14 @@ class Metric:
       Dataset with metric results for each variable in forecasts/truth, without
       spatial dimensions (latitude/longitude).
     """
-    raise NotImplementedError
+        """TODO: Implement this function"""
+        pass
 
-  def compute(
-      self,
-      forecast: xr.Dataset,
-      truth: xr.Dataset,
-      region: t.Optional[Region] = None,
-      skipna: bool = False,
-  ) -> xr.Dataset:
-    """Evaluate this metric on datasets with full temporal coverages."""
-    if "time" in forecast.dims:
-      avg_dim = "time"
-    elif "init_time" in forecast.dims:
-      avg_dim = "init_time"
-    else:
-      raise ValueError(
-          f"Forecast has neither valid_time or init_time dimension {forecast}"
-      )
-    return self.compute_chunk(
-        forecast, truth, region=region, skipna=skipna
-    ).mean(
-        avg_dim,
-        skipna=skipna,
-    )
+    def compute(self, forecast: xr.Dataset, truth: xr.Dataset, region: t.
+        Optional[Region]=None, skipna: bool=False) ->xr.Dataset:
+        """Evaluate this metric on datasets with full temporal coverages."""
+        """TODO: Implement this function"""
+        pass
 
 
 def _spatial_average(
