@@ -2098,24 +2098,6 @@ def central_reliability(hist: xr.Dataset) -> xr.Dataset:
 
   desired_prob_unnormalized = np.ones((len(probs.prob_index),))
 
-  if n_bins % 2:
-    # If odd bins, there is a midpoint probability that doesn't get lumped into
-    # the cumsum.
-    probs = probs.assign_coords(prob_index=linear_bins + 1)
-    center_prob = hist.sel(bins=n_bins // 2, drop=True)
-    probs = xr.concat(
-        [center_prob.expand_dims(prob_index=[0]), center_prob + probs],
-        dim="prob_index",
-    )
-    desired_prob_unnormalized = np.concatenate(
-        # The midpoint probability is made from 1 bin, whereas the others are
-        # from two.
-        ([0.5], desired_prob_unnormalized)
-    )
-  else:
-    # Ensure the dim is also a coord.
-    probs = probs.assign_coords(prob_index=probs.prob_index)
-
   desired_prob_unnormalized = np.cumsum(desired_prob_unnormalized)
   probs = probs.assign_coords(
       desired_prob=(
