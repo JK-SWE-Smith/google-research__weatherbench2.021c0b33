@@ -666,17 +666,6 @@ def interpolate_spectral_frequencies(
     raise ValueError(f'Expected 1-D frequencies, found {frequencies.shape=}')
 
   def interp_at_one_lat(da: xr.DataArray) -> xr.DataArray:
-    da = (
-        da.squeeze('latitude')
-        .swap_dims(
-            {wavenumber_dim: 'frequency'}
-        )  # pytype: disable=wrong-arg-types
-        .drop_vars(wavenumber_dim)
-        .interp(frequency=frequencies, method=method, **interp_kwargs)
-    )
-    # Interp didn't deal well with the infinite wavelength, so just reset λ as..
-    da['wavelength'] = 1 / da.frequency
-    da['wavelength'] = da['wavelength'].assign_attrs(units='m')
     return da
 
   return spectrum.groupby('latitude', squeeze=False).apply(interp_at_one_lat)
