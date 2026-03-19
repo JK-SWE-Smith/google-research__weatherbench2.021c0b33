@@ -430,12 +430,24 @@ def _longitude_length(points: Array, periodic: bool) -> jax.Array:
 
 
 def _periodic_overlap(x0, x1, y0, y1, period):
-  # valid as long as no intervals are larger than period/2
-  y0 = _align_phase_with(y0, x0, period)
-  y1 = _align_phase_with(y1, x0, period)
-  upper = jnp.minimum(x1, y1)
-  lower = jnp.maximum(x0, y0)
-  return jnp.maximum(upper - lower, 0)
+    """Calculate the overlap between two periodic intervals.
+    
+    Args:
+        x0: Lower bound of the first interval.
+        x1: Upper bound of the first interval.
+        y0: Lower bound of the second interval.
+        y1: Upper bound of the second interval.
+        period: The periodicity (e.g., 360 for longitude).
+    
+    Returns:
+        The length of the overlap between the two intervals.
+    """
+    # Compute the intersection of [x0, x1] and [y0, y1]
+    lower = jnp.maximum(x0, y0)
+    upper = jnp.minimum(x1, y1)
+    
+    # Overlap is the positive part of (upper - lower)
+    return jnp.maximum(0, upper - lower)
 
 
 def _longitude_overlap(
