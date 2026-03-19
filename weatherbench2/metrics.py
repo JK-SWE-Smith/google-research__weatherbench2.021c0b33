@@ -595,16 +595,11 @@ class EnsembleMetric(Metric):
         {self.ensemble_dim: np.arange(ds.sizes[self.ensemble_dim])}
     )
 
-  def compute(
-      self,
-      forecast: xr.Dataset,
-      truth: xr.Dataset,
-      region: t.Optional[Region] = None,
-      skipna: bool = False,
-  ) -> xr.Dataset:
+def compute(self, forecast: xr.Dataset, truth: xr.Dataset, region: t.
+    Optional[Region]=None, skipna: bool=False) ->xr.Dataset:
     """Evaluate this metric on datasets with full temporal coverages."""
-    result = super().compute(forecast, truth, region=region, skipna=skipna)
-    return result.assign_attrs(ensemble_size=forecast[self.ensemble_dim].size)
+    """TODO: Implement this function"""
+    pass
 
 
 @dataclasses.dataclass
