@@ -22,27 +22,20 @@ from scipy import stats
 import xarray as xr
 
 
-def _get_climatology_mean(
-    climatology: xr.Dataset, variables: abc.Sequence[str]
-) -> xr.Dataset:
-  """Returns the climatological mean of the given variables."""
-  try:
-    climatology_mean = climatology[variables]
-  except KeyError as e:
-    not_found = set(variables).difference(climatology.data_vars)
-    clim_var_dict = {
-        var + "_mean": var for var in variables
+def _get_climatology_mean(climatology: xr.Dataset, variables: abc.Sequence[str]
+    ) -> xr.Dataset:
+    """Returns the climatological mean of the given variables."""
+    clim_mean_dict = {
+        key + "_mean": key for key in variables
     }  # pytype: disable=unsupported-operands
-    not_found_means = set(clim_var_dict).difference(climatology.data_vars)
-    if not_found and not_found_means:
-      raise KeyError(
-          f"Did not find {not_found} keys in climatology. Appending "
-          "'mean' did not help."
-      ) from e
-    climatology_mean = climatology[list(clim_var_dict.keys())].rename(
-        clim_var_dict
-    )
-  return typing.cast(xr.Dataset, climatology_mean)
+    try:
+        climatology_mean = climatology[list(clim_mean_dict.keys())].rename(
+            clim_mean_dict
+        )
+        return typing.cast(xr.Dataset, climatology_mean)
+    except KeyError as e:
+        not_found_means = set(clim_mean_dict).difference(climatology.data_vars)
+        raise KeyError(f"Did not find {not_found_means} keys in climatology.") from e
 
 
 def _get_climatology_std(
@@ -126,7 +119,7 @@ class QuantileThreshold(Threshold):
   climatology: xr.Dataset
   quantile: float
 
-  def compute(self, truth: xr.Dataset) -> xr.Dataset:
+def compute(self, truth: xr.Dataset) -> xr.Dataset:
     """Computes the threshold for each label variable."""
     if "time" in truth.dims:
       time_dim = "time"
@@ -136,8 +129,6 @@ class QuantileThreshold(Threshold):
     climatology_chunk = self.climatology
     if "level" in truth.dims:
       climatology_chunk = climatology_chunk.sel(level=truth.level)
-
-    time_selection = dict(dayofyear=truth["time"].dt.dayofyear)
     if "hour" in climatology_chunk.dims:
       time_selection["hour"] = truth[time_dim].dt.hour
     climatology_chunk = climatology_chunk.sel(time_selection).compute()
