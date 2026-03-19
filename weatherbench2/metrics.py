@@ -1443,7 +1443,7 @@ class EnergyScore(EnsembleMetric):
     Estimation
   """
 
-  def compute_chunk(
+def compute_chunk(
       self,
       forecast: xr.Dataset,
       truth: xr.Dataset,
@@ -1456,7 +1456,7 @@ class EnergyScore(EnsembleMetric):
         truth,
         region=region,
         skipna=skipna,
-    ) - 0.5 * EnergyScoreSpread(self.ensemble_dim).compute_chunk(
+    ) - EnergyScoreSpread(self.ensemble_dim).compute_chunk(
         forecast,
         truth,
         region=region,
