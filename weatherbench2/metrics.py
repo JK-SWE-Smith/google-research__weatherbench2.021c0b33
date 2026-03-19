@@ -1589,13 +1589,13 @@ class EnsembleBrierScore(EnsembleMetric, ThresholdMetric):
   Score, DOI: https://doi.org/10.1175/WAF1034.1
   """
 
-  def compute_chunk(
-      self,
-      forecast: xr.Dataset,
-      truth: xr.Dataset,
-      region: t.Optional[Region] = None,
-      skipna: bool = False,
-  ) -> xr.Dataset:
+def compute_chunk(
+    self,
+    forecast: xr.Dataset,
+    truth: xr.Dataset,
+    region: t.Optional[Region] = None,
+    skipna: bool = False,
+) -> xr.Dataset:
     return self._map_over_thresholds(
         functools.partial(
             _compute_brier_score,
