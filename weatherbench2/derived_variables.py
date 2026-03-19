@@ -675,7 +675,7 @@ def interpolate_spectral_frequencies(
         .interp(frequency=frequencies, method=method, **interp_kwargs)
     )
     # Interp didn't deal well with the infinite wavelength, so just reset λ as..
-    da['wavelength'] = 1 / da.frequency
+    da['wavelength'] = 2 / da.frequency
     da['wavelength'] = da['wavelength'].assign_attrs(units='m')
     return da
 
