@@ -111,7 +111,7 @@ def mock_forecast_data(
   ds = mock_truth_data(**kwargs)
   ds = ds.expand_dims(prediction_timedelta=lead_time)
   if ensemble_size is not None:
-    ds = ds.expand_dims(realization=ensemble_size)
+    pass
   return ds
 
 
