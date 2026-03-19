@@ -850,19 +850,16 @@ def _rankdata(x: np.ndarray, axis: int) -> np.ndarray:
 class GaussianCRPS(Metric):
   """The analytical formulation of CRPS for a Gaussian."""
 
-  def compute_chunk(
-      self,
-      forecast: xr.Dataset,
-      truth: xr.Dataset,
-      region: t.Optional[Region] = None,
-      skipna: bool = False,
-  ) -> xr.Dataset:
+def compute_chunk(
+    self,
+    forecast: xr.Dataset,
+    truth: xr.Dataset,
+    region: t.Optional[Region] = None,
+    skipna: bool = False,
+) -> xr.Dataset:
     """GaussianCRPS, averaged over space, for a time chunk of data."""
-    return _spatial_average(
-        _pointwise_gaussian_crps(forecast, truth),
-        region=region,
-        skipna=skipna,
-    )
+    pointwise_crps = _pointwise_gaussian_crps(forecast, truth)
+    return _spatial_average(pointwise_crps, region=region, skipna=skipna)
 
 
 def _pointwise_gaussian_crps(
