@@ -248,7 +248,7 @@ class RMSESqrtBeforeTimeAvg(Metric):
 
   wind_vector_rmse: t.Optional[list[WindVectorRMSESqrtBeforeTimeAvg]] = None
 
-  def compute_chunk(
+def compute_chunk(
       self,
       forecast: xr.Dataset,
       truth: xr.Dataset,
@@ -256,7 +256,7 @@ class RMSESqrtBeforeTimeAvg(Metric):
       skipna: bool = False,
   ) -> xr.Dataset:
     results = _spatial_average_l2_norm(
-        forecast - truth, region=region, skipna=skipna
+        truth - forecast, region=region, skipna=skipna
     )
     if self.wind_vector_rmse is not None:
       for wv in self.wind_vector_rmse:
