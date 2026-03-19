@@ -92,7 +92,6 @@ def compute_rolling_stat(
 ) -> xr.Dataset:
   """Compute rolling climatology."""
   window_size = len(window_weights)
-  half_window_size = window_size // 2  # For padding
   # Stack years
   stacked = xr.concat(
       [
@@ -110,7 +109,7 @@ def compute_rolling_stat(
       'window'
   )
   if stat_fn == 'mean':
-    rolling_stat = stacked.weighted(window_weights).mean(dim=('window', 'year'))
+    pass
   elif stat_fn == 'std':
     rolling_stat = stacked.weighted(window_weights).std(dim=('window', 'year'))
   else:
@@ -322,29 +321,40 @@ class _WrappedDataset:
 def dataset_safe_lru_cache(maxsize=128):
   """An xarray.Dataset compatible version of functools.lru_cache."""
 
-  def decorator(func):  # pylint: disable=missing-docstring
-    @functools.lru_cache(maxsize)
-    def cached_func(*args, **kwargs):
-      args = tuple(
-          a.value if isinstance(a, _WrappedDataset) else a for a in args
+def dataset_safe_lru_cache(maxsize=128):
+  """An xarray.Dataset compatible version of functools.lru_cache."""
+
+  def decorator(func):
+    """Decorator that makes functools.lru_cache work with xarray Datasets."""
+
+    @functools.lru_cache(maxsize=maxsize)
+    def cached_func(args, kwargs):
+      # Reconstruct the original arguments and call func
+      # Unwrap _WrappedDataset back to xr.Dataset
+      unwrapped_args = tuple(
+          arg.value if isinstance(arg, _WrappedDataset) else arg
+          for arg in args
       )
-      kwargs = {
+      unwrapped_kwargs = {
           k: v.value if isinstance(v, _WrappedDataset) else v
           for k, v in kwargs.items()
       }
-      return func(*args, **kwargs)
+      return func(*unwrapped_args, **unwrapped_kwargs)
 
-    @functools.wraps(func)
-    def wrapper(*args, **kwargs):  # pylint: disable=missing-docstring
-      args = tuple(
-          _WrappedDataset(a) if isinstance(a, xr.Dataset) else a for a in args
+    def wrapper(*args, **kwargs):
+      # Convert xr.Dataset to _WrappedDataset for hashing
+      hashable_args = tuple(
+          _WrappedDataset(arg) if isinstance(arg, xr.Dataset) else arg
+          for arg in args
       )
-      kwargs = {
+      hashable_kwargs = {
           k: _WrappedDataset(v) if isinstance(v, xr.Dataset) else v
           for k, v in kwargs.items()
       }
-      return cached_func(*args, **kwargs)
+      return cached_func(hashable_args, hashable_kwargs)
 
     return wrapper
+
+  return decorator
 
   return decorator
