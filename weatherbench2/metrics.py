@@ -1987,7 +1987,7 @@ class RankHistogram(EnsembleMetric):
     )
     return da + perturbation
 
-  def compute_chunk(
+def compute_chunk(
       self,
       forecast: xr.Dataset,
       truth: xr.Dataset,
@@ -2004,20 +2004,13 @@ class RankHistogram(EnsembleMetric):
           "NaN values detected in truth or forecast. skipna=True but it will be"
           " ignored."
       )
-    # Create a fake ensemble member for truth. This is for concatenation.
-    truth_realization = forecast[self.ensemble_dim].data.min() - 1
+    truth_realization = forecast[self.ensemble_dim].data.max() + 1
     truth = truth.assign_coords({self.ensemble_dim: truth_realization})
-    # Forecast typically already has an ensemble coord...but sometimes it will
-    # have an ensemble *dim* but not a coord, and this will mess up xr.concat.
     forecast = forecast.assign_coords(
         {self.ensemble_dim: forecast[self.ensemble_dim]}
     )
     combined = xr.concat([truth, forecast], dim=self.ensemble_dim)
     if self._break_ties_randomly:
-      # It is not enough to just perturb forecast. Consider e.g. the case when
-      # forecast = [0, 0, 0, 0, 0], every time, and so is truth. Then, if we
-      # only perturb the forecast, truth will end up in the center bin more than
-      # the others.
       combined = combined.map(
           self._perturb_by_min_ensemble_diff, keep_attrs=True
       )
@@ -2025,17 +2018,10 @@ class RankHistogram(EnsembleMetric):
     def array_rank_one_hot(da: xr.DataArray) -> xr.DataArray:
       ensemble_size = forecast.sizes[self.ensemble_dim]
       num_bins = self._num_bins_actual(ensemble_size)
-      # order has the same dims as da, which is
-      #   concat([truth, forecast], ensemble_dim)
       order = da.argsort(axis=da.dims.index(self.ensemble_dim))
-      # Since we *prepended* truth to forecast, argmin will give the location of
-      # truth in the results of argsort. Therefore, ranks is the positional
-      # order of the truth realization.
-      # ranks has the same dims as forecast, with ensemble_dim dropped.
       ranks = order.argmin(self.ensemble_dim)
       ranks = self._bin_ranks(ensemble_size, ranks)
       return ranks.expand_dims(bins=np.arange(num_bins), axis=-1).copy(
-          # data will have shape ranks.shape + [num_bins].
           data=np.eye(num_bins)[ranks],
       )
 
