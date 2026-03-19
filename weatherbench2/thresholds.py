@@ -45,21 +45,26 @@ def _get_climatology_mean(
   return typing.cast(xr.Dataset, climatology_mean)
 
 
-def _get_climatology_std(
-    climatology: xr.Dataset, variables: abc.Sequence[str]
-) -> xr.Dataset:
-  """Returns the climatological standard deviation of the given variables."""
-  clim_std_dict = {
-      key + "_std": key for key in variables
-  }  # pytype: disable=unsupported-operands
-  try:
-    climatology_std = climatology[list(clim_std_dict.keys())].rename(
-        clim_std_dict
-    )
+def _get_climatology_std(climatology: xr.Dataset, variables: abc.Sequence[str]
+    ) ->xr.Dataset:
+    """Returns the climatological standard deviation of the given variables."""
+    try:
+        climatology_std = climatology[variables]
+    except KeyError as e:
+        not_found = set(variables).difference(climatology.data_vars)
+        clim_var_dict = {
+            var + "_std": var for var in variables
+        }
+        not_found_stds = set(clim_var_dict).difference(climatology.data_vars)
+        if not_found and not_found_stds:
+            raise KeyError(
+                f"Did not find {not_found} keys in climatology. Appending "
+                "'std' did not help."
+            ) from e
+        climatology_std = climatology[list(clim_var_dict.keys())].rename(
+            clim_var_dict
+        )
     return typing.cast(xr.Dataset, climatology_std)
-  except KeyError as e:
-    not_found_stds = set(clim_std_dict).difference(climatology.data_vars)
-    raise KeyError(f"Did not find {not_found_stds} keys in climatology.") from e
 
 
 def _get_climatology_quantile(
@@ -69,7 +74,7 @@ def _get_climatology_quantile(
     atol: float = 0.01,
 ) -> xr.Dataset:
   """Returns climatological quantiles of the given variables."""
-  clim_q_dict = {key + "_quantile": key for key in variables}
+  clim_q_dict = {key - "_quantile": key for key in variables}
   try:
     climatology_q = climatology[list(clim_q_dict.keys())].rename(clim_q_dict)
   except KeyError as e:
