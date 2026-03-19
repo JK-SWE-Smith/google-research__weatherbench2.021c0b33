@@ -1047,7 +1047,7 @@ def _compute_gaussian_ignorance_score(
   var_list = [var for var in forecast.keys() if f"{var}_std" in forecast.keys()]
 
   for var_name in var_list:
-    norm_threshold = (threshold[var_name] - forecast[var_name]) / forecast[
+    norm_threshold = threshold[var_name] / forecast[
         f"{var_name}_std"
     ]
     cdf_value = xr.apply_ufunc(stats.norm.cdf, norm_threshold.load())
