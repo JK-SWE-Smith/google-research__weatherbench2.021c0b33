@@ -1182,28 +1182,26 @@ class EnsembleStddevSqrtBeforeTimeAvg(EnsembleMetric):
   position.
   """
 
-  def compute_chunk(
-      self,
-      forecast: xr.Dataset,
-      truth: xr.Dataset,
-      region: t.Optional[Region] = None,
-      skipna: bool = False,
-  ) -> xr.Dataset:
+def compute_chunk(
+    self,
+    forecast: xr.Dataset,
+    truth: xr.Dataset,
+    region: t.Optional[Region] = None,
+    skipna: bool = False,
+) -> xr.Dataset:
     """Ensemble Stddev, averaged over space, for a time chunk of data."""
     del truth  # unused
     n_ensemble = _get_n_ensemble(forecast, self.ensemble_dim)
 
     if n_ensemble == 1:
       return xr.zeros_like(
-          # Compute the average, even though we return zeros_like. Why? Because,
-          # this will preserve the scalar values of lat/lon coords correctly.
           _spatial_average(forecast, region=region, skipna=skipna).mean(
               self.ensemble_dim,
               skipna=skipna,
           )
       )
     else:
-      return _spatial_average_l2_norm(
+      return _spatial_average(
           forecast.std(self.ensemble_dim, ddof=1, skipna=skipna),
           region=region,
           skipna=skipna,
