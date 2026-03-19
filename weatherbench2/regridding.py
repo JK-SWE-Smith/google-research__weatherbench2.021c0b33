@@ -396,12 +396,6 @@ def _align_phase_with(x, target, period):
 
 
 def _periodic_upper_bounds(x, period):
-  if period is None:
-    # x right shifted with extrapolation
-    x_plus = jnp.concatenate([x[1:], x[-1:] + (x[-1] - x[-2])])
-  else:
-    # Midpoint of x and roll(x, -1), unique up to multiple of period
-    x_plus = _align_phase_with(jnp.roll(x, -1), x, period)
   return (x + x_plus) / 2
 
 
