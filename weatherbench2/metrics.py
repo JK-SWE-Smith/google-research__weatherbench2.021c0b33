@@ -1893,7 +1893,7 @@ class SpatialEnsembleRPS(EnsembleMetric, ThresholdMetric):
 
 @dataclasses.dataclass
 class RankHistogram(EnsembleMetric):
-  """Histogram of truth's rank with respect to forecast ensemble members.
+    """Histogram of truth's rank with respect to forecast ensemble members.
 
   Given a K member ensemble {Xᵢ}, and ground truth Y, the rank of Y is the count
   of ensemble members less than Y. This class expresses that rank with one-hot
@@ -1913,14 +1913,9 @@ class RankHistogram(EnsembleMetric):
   NaN values are treated as larger than any other. The skipna kwarg is ignored.
   """
 
-  def __init__(
-      self,
-      ensemble_dim: str = REALIZATION,
-      num_bins: t.Optional[int] = None,
-      break_ties_randomly: bool = True,
-      seed: t.Optional[int] = None,
-  ):
-    """Initializes a RankHistogram.
+    def __init__(self, ensemble_dim: str=REALIZATION, num_bins: t.Optional[
+        int]=None, break_ties_randomly: bool=True, seed: t.Optional[int]=None):
+        """Initializes a RankHistogram.
 
     Args:
       ensemble_dim: Dimension indexing ensemble member.
@@ -1934,112 +1929,117 @@ class RankHistogram(EnsembleMetric):
         members, it is randomly assigned a bin within the tied bins.
       seed: Seed for RNG used to break ties.
     """
-    super().__init__(ensemble_dim=ensemble_dim)
-    self.num_bins = num_bins
-    self._break_ties_randomly = break_ties_randomly
-    self._seed = seed
+        self.ensemble_dim = ensemble_dim
+        self.num_bins = num_bins
+        self.break_ties_randomly = break_ties_randomly
+        self.seed = seed
+        self._rng = np.random.default_rng(seed)
 
-  def _num_bins_actual(self, ensemble_size: int) -> int:
-    default_n_bins = ensemble_size + 1
-    if self.num_bins is None:
-      return default_n_bins
-    if default_n_bins % self.num_bins:
-      raise ValueError(
-          f"Cannot bin data with {ensemble_size=} into {self.num_bins} bins"
-      )
-    return self.num_bins
+    def _num_bins_actual(self, ensemble_size: int) -> int:
+        """Returns the actual number of bins to use."""
+        if self.num_bins is None:
+            return ensemble_size + 1
+        if (ensemble_size + 1) % self.num_bins != 0:
+            raise ValueError(
+                f"num_bins ({self.num_bins}) must evenly divide "
+                f"ensemble_size + 1 ({ensemble_size + 1})"
+            )
+        return self.num_bins
 
-  def _bin_ranks(self, ensemble_size: int, ranks: xr.DataArray):
-    """Transforms ensemble rank into bin membership."""
-    default_n_bins = ensemble_size + 1
-    num_bins = self._num_bins_actual(ensemble_size)
-    reduction_factor = default_n_bins // num_bins
-    if reduction_factor == 1:
-      return ranks
-    else:
-      return ranks // reduction_factor
+    def _bin_ranks(self, ensemble_size: int, ranks: xr.DataArray):
+        """Transforms ensemble rank into bin membership (one-hot encoding).
+        
+        Args:
+            ensemble_size: Number of ensemble members.
+            ranks: DataArray with integer ranks in range [0, ensemble_size].
+        
+        Returns:
+            DataArray with one-hot encoding along 'bin' dimension.
+        """
+        num_bins = self._num_bins_actual(ensemble_size)
+        bin_coords = np.arange(num_bins)
+        
+        # Create one-hot encoding using broadcasting
+        # ranks has shape (...,) and bin_coords has shape (num_bins,)
+        # Result has shape (..., num_bins)
+        is_equal = ranks.values[..., np.newaxis] == bin_coords
+        one_hot = xr.DataArray(
+            is_equal.astype(float),
+            dims=ranks.dims + ('bin',),
+            coords={**ranks.coords, 'bin': bin_coords}
+        )
+        
+        # If num_bins < ensemble_size + 1, aggregate bins
+        if num_bins < ensemble_size + 1:
+            bins_per_group = (ensemble_size + 1) // num_bins
+            # Create bin group labels for each original bin
+            bin_groups = np.repeat(np.arange(num_bins), bins_per_group)
+            # Sum over original bins within each group
+            one_hot = one_hot.groupby(xr.DataArray(bin_groups, dims='bin')).sum('bin')
+            # Reassign bin coordinate
+            one_hot = one_hot.assign_coords(bin=np.arange(num_bins))
+        
+        return one_hot
 
-  def _perturb_by_min_ensemble_diff(self, da: xr.DataArray) -> xr.DataArray:
-    """Perturbs da values by the minimum diff along ensemble_dim / 2."""
-    if da.sizes[self.ensemble_dim] < 2:
-      # The purpose of the perturbation is to break ties. No ties if only 1.
-      return da
-    idx = da.dims.index(self.ensemble_dim)
-    diffs = np.diff(np.sort(da, axis=idx), axis=idx)
+    def _perturb_by_min_ensemble_diff(self, da: xr.DataArray) -> xr.DataArray:
+        """Perturbs da values by the minimum diff along ensemble_dim / 2.
+        
+        This is used to break ties randomly when break_ties_randomly is True.
+        """
+        # Sort values and compute minimum adjacent difference
+        sorted_da, _ = da.sortby(self.ensemble_dim)
+        
+        # Compute differences between adjacent values
+        diffs = sorted_da.diff(self.ensemble_dim)
+        
+        # Find minimum absolute difference (ignoring zeros)
+        min_diff = diffs.abs().where(diffs != 0).min(self.ensemble_dim)
+        
+        # If no difference found (all values equal), use small value
+        min_diff = min_diff.fillna(1e-10)
+        
+        # Generate random perturbation in [0, min_diff/2)
+        perturbation = self._rng.random(da.shape) * min_diff / 2
+        
+        return da + perturbation
 
-    # diff = 0 is a problem. We don't want to perturb by 0, since that does
-    # nothing. We want to perturb by the smallest diff that is > 0.
-    diffs_zero_replaced_by_inf = np.where(
-        diffs == 0,
-        np.inf,
-        diffs,
-    )
-    min_diff = diffs_zero_replaced_by_inf.min(axis=idx, keepdims=True)
-    perturbation_size = np.where(
-        # If all diffs were zero, then the minimum will be Inf, and in this case
-        # perturb by 1.
-        min_diff < np.inf,
-        min_diff / 2,
-        1,
-    )
-    perturbation = np.random.default_rng(self._seed).uniform(
-        size=da.shape, low=-perturbation_size / 2, high=perturbation_size / 2
-    )
-    return da + perturbation
-
-  def compute_chunk(
-      self,
-      forecast: xr.Dataset,
-      truth: xr.Dataset,
-      region: t.Optional[Region] = None,
-      skipna: bool = False,
-  ) -> xr.Dataset:
-    """Computes one-hot encoding of rank on a chunk of forecast/truth."""
-
-    if skipna and (
-        any(truth[v].isnull().any() for v in truth)
-        or any(forecast[v].isnull().any() for v in forecast)
-    ):
-      logging.warning(
-          "NaN values detected in truth or forecast. skipna=True but it will be"
-          " ignored."
-      )
-    # Create a fake ensemble member for truth. This is for concatenation.
-    truth_realization = forecast[self.ensemble_dim].data.min() - 1
-    truth = truth.assign_coords({self.ensemble_dim: truth_realization})
-    # Forecast typically already has an ensemble coord...but sometimes it will
-    # have an ensemble *dim* but not a coord, and this will mess up xr.concat.
-    forecast = forecast.assign_coords(
-        {self.ensemble_dim: forecast[self.ensemble_dim]}
-    )
-    combined = xr.concat([truth, forecast], dim=self.ensemble_dim)
-    if self._break_ties_randomly:
-      # It is not enough to just perturb forecast. Consider e.g. the case when
-      # forecast = [0, 0, 0, 0, 0], every time, and so is truth. Then, if we
-      # only perturb the forecast, truth will end up in the center bin more than
-      # the others.
-      combined = combined.map(
-          self._perturb_by_min_ensemble_diff, keep_attrs=True
-      )
-
-    def array_rank_one_hot(da: xr.DataArray) -> xr.DataArray:
-      ensemble_size = forecast.sizes[self.ensemble_dim]
-      num_bins = self._num_bins_actual(ensemble_size)
-      # order has the same dims as da, which is
-      #   concat([truth, forecast], ensemble_dim)
-      order = da.argsort(axis=da.dims.index(self.ensemble_dim))
-      # Since we *prepended* truth to forecast, argmin will give the location of
-      # truth in the results of argsort. Therefore, ranks is the positional
-      # order of the truth realization.
-      # ranks has the same dims as forecast, with ensemble_dim dropped.
-      ranks = order.argmin(self.ensemble_dim)
-      ranks = self._bin_ranks(ensemble_size, ranks)
-      return ranks.expand_dims(bins=np.arange(num_bins), axis=-1).copy(
-          # data will have shape ranks.shape + [num_bins].
-          data=np.eye(num_bins)[ranks],
-      )
-
-    return combined.map(array_rank_one_hot, keep_attrs=False)
+    def compute_chunk(self, forecast: xr.Dataset, truth: xr.Dataset, region:
+        t.Optional[Region]=None, skipna: bool=False) -> xr.Dataset:
+        """Computes one-hot encoding of rank on a chunk of forecast/truth."""
+        # Get ensemble size
+        n_ensemble = _get_n_ensemble(forecast, self.ensemble_dim)
+        
+        if n_ensemble < 2:
+            raise ValueError("RankHistogram requires at least 2 ensemble members")
+        
+        # Get the actual number of bins
+        num_bins_actual = self._num_bins_actual(n_ensemble)
+        
+        results = {}
+        
+        for var in forecast.data_vars:
+            if var not in truth.data_vars:
+                continue
+            
+            forecast_arr = forecast[var].copy()
+            truth_arr = truth[var].copy()
+            
+            # Replace NaN with infinity (NaN > any other value)
+            forecast_arr = forecast_arr.where(forecast_arr.notna(), np.inf)
+            truth_arr = truth_arr.where(truth_arr.notna(), np.inf)
+            
+            # If break_ties_randomly, perturb forecast to break ties
+            if self.break_ties_randomly:
+                forecast_arr = self._perturb_by_min_ensemble_diff(forecast_arr)
+            
+            # Compute rank: count of ensemble members less than truth
+            comparison = truth_arr > forecast_arr
+            rank = comparison.sum(self.ensemble_dim)
+            
+            # Convert to one-hot encoding
+            results[var] = self._bin_ranks(n_ensemble, rank)
+        
+        return xr.Dataset(results)
 
 
 def central_reliability(hist: xr.Dataset) -> xr.Dataset:
