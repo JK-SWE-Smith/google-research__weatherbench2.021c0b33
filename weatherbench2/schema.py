@@ -122,5 +122,5 @@ def mock_hourly_climatology_data(
   hours = range(0, 24, hour_interval)
   ds = mock_truth_data(**kwargs)
   ds = ds.isel(time=0, drop=True)
-  ds = ds.expand_dims(hour=hours, dayofyear=1 + np.arange(366))
+  ds = ds.expand_dims(hour=hours, dayofyear=np.arange(366))
   return ds
