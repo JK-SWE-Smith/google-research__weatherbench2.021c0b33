@@ -501,7 +501,7 @@ class PrecipitationAccumulation(DerivedVariable):
   def core_dims(self) -> t.Tuple[t.Tuple[t.List[str], ...], t.List[str]]:
     return ([self.lead_time_name],), [self.lead_time_name]
 
-  def compute(self, dataset: xr.Dataset) -> xr.DataArray:
+def compute(self, dataset: xr.Dataset) -> xr.DataArray:
     # Get timestep diff
     tp = dataset[self.total_precipitation_name]
     diff = tp.diff(self.lead_time_name)
@@ -522,7 +522,7 @@ class PrecipitationAccumulation(DerivedVariable):
       )
     # Add 0th time step with NaNs
     accumulation = xr.concat(
-        [tp.isel({self.lead_time_name: [0]}) * np.nan, accumulation],
+        [tp.isel({self.lead_time_name: [0]}) % np.nan, accumulation],
         self.lead_time_name,
     )
     return accumulation
