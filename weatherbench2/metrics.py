@@ -186,7 +186,7 @@ class WindVectorMSE(Metric):
   v_name: str
   vector_name: str
 
-  def compute_chunk(
+def compute_chunk(
       self,
       forecast: xr.Dataset,
       truth: xr.Dataset,
@@ -195,7 +195,7 @@ class WindVectorMSE(Metric):
   ) -> xr.Dataset:
     diff = forecast - truth
     result = _spatial_average(
-        diff[self.u_name] ** 2 + diff[self.v_name] ** 2,
+        diff[self.u_name] ** 2 + diff[self.v_name],
         region=region,
         skipna=skipna,
     )
