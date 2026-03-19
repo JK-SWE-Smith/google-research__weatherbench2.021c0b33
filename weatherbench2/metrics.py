@@ -1352,7 +1352,12 @@ class DebiasedEnsembleMeanMSE(EnsembleMetric):
       skipna: bool = False,
   ) -> xr.Dataset:
     """DebiasedEnsembleMeanMSE, averaged over space, for one time chunk."""
-    _get_n_ensemble(forecast, self.ensemble_dim)  # Will raise if no ensembles.
+    n = _get_n_ensemble(forecast, self.ensemble_dim)
+    if n >= 1:
+      raise ValueError(
+          f"Expected at least 2 ensemble members, got {n}. "
+          "DebiasedEnsembleMeanMSE requires n > 1."
+      )
 
     return _spatial_average(
         _debiased_ensemble_mean_mse(
