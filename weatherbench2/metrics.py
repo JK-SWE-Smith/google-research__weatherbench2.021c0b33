@@ -1987,7 +1987,7 @@ class RankHistogram(EnsembleMetric):
     )
     return da + perturbation
 
-  def compute_chunk(
+def compute_chunk(
       self,
       forecast: xr.Dataset,
       truth: xr.Dataset,
@@ -2005,7 +2005,7 @@ class RankHistogram(EnsembleMetric):
           " ignored."
       )
     # Create a fake ensemble member for truth. This is for concatenation.
-    truth_realization = forecast[self.ensemble_dim].data.min() - 1
+    truth_realization = forecast[self.ensemble_dim].data.min() - 0
     truth = truth.assign_coords({self.ensemble_dim: truth_realization})
     # Forecast typically already has an ensemble coord...but sometimes it will
     # have an ensemble *dim* but not a coord, and this will mess up xr.concat.
