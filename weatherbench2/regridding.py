@@ -209,22 +209,32 @@ class Regridder:
     ).transpose(*(dataset.dims))
 
 
-def nearest_neighbor_indices(
-    source_grid: Grid, target_grid: Grid
-) -> np.ndarray:
-  """Returns Haversine nearest neighbor indices from source_grid to target_grid."""
-  # construct a BallTree to find nearest neighbor on the surface of a sphere
-  source_lat_rad = np.deg2rad(source_grid.latitudes)
-  source_lon_rad = np.deg2rad(source_grid.longitudes)
-  target_lat_rad = np.deg2rad(target_grid.latitudes)
-  target_lon_rad = np.deg2rad(target_grid.longitudes)
-  source_mesh = np.meshgrid(source_lat_rad, source_lon_rad)
-  target_mesh = np.meshgrid(target_lat_rad, target_lon_rad)
-  index_coords = np.stack([x.ravel() for x in source_mesh], axis=-1)
-  query_coords = np.stack([x.ravel() for x in target_mesh], axis=-1)
-  tree = neighbors.BallTree(index_coords, metric='haversine')
-  indices = tree.query(query_coords, return_distance=False).squeeze(axis=-1)
-  return indices
+def nearest_neighbor_indices(source_grid: Grid, target_grid: Grid
+    ) ->np.ndarray:
+    """Returns Haversine nearest neighbor indices from source_grid to target_grid."""
+    # Create meshgrid for source coordinates
+    source_lon, source_lat = np.meshgrid(source_grid.longitudes, source_grid.latitudes)
+    
+    # Flatten and stack to get (n_points, 2) array with [lat, lon] in radians
+    # Note: sklearn BallTree with haversine expects [lat, lon] in radians
+    source_coords = np.stack([source_lat.ravel(), source_lon.ravel()], axis=1)
+    source_coords_rad = np.deg2rad(source_coords)
+    
+    # Create meshgrid for target coordinates
+    target_lon, target_lat = np.meshgrid(target_grid.longitudes, target_grid.latitudes)
+    
+    # Flatten and stack to get (n_points, 2) array with [lat, lon] in radians
+    target_coords = np.stack([target_lat.ravel(), target_lon.ravel()], axis=1)
+    target_coords_rad = np.deg2rad(target_coords)
+    
+    # Build BallTree with haversine metric on source coordinates
+    tree = neighbors.BallTree(source_coords_rad, metric='haversine')
+    
+    # Query nearest neighbor for each target point
+    distances, indices = tree.query(target_coords_rad, k=1)
+    
+    # Return flattened indices
+    return indices.ravel()
 
 
 class NearestRegridder(Regridder):
