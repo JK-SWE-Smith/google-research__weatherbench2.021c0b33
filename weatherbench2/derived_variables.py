@@ -93,7 +93,8 @@ class WindSpeed(_WindVariable):
   def core_dims(self) -> t.Tuple[t.Tuple[t.List[str], ...], t.List[str]]:
     return ([], []), []
 
-  def compute(self, dataset: xr.Dataset) -> xr.DataArray:
+def compute(self, dataset: xr.Dataset) -> xr.DataArray:
+    """Compute wind speed from U and V components."""
     u = dataset[self.u_name]
     v = dataset[self.v_name]
     return np.sqrt(u**2 + v**2)
