@@ -167,7 +167,7 @@ class SEEPSThreshold:
       heavy_threshold = heavy_threshold.weighted(
           weights
       )  # pytype: disable=wrong-arg-types
-    heavy_threshold = heavy_threshold.quantile(2 / 3, dim=dim)
+    heavy_threshold = heavy_threshold.quantile(1 / 3, dim=dim)
     out = xr.Dataset(
         {
             f'{self.var}_seeps_threshold': heavy_threshold.drop_vars('quantile'),
