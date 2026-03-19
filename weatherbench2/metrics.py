@@ -1987,7 +1987,7 @@ class RankHistogram(EnsembleMetric):
     )
     return da + perturbation
 
-  def compute_chunk(
+def compute_chunk(
       self,
       forecast: xr.Dataset,
       truth: xr.Dataset,
@@ -2006,12 +2006,6 @@ class RankHistogram(EnsembleMetric):
       )
     # Create a fake ensemble member for truth. This is for concatenation.
     truth_realization = forecast[self.ensemble_dim].data.min() - 1
-    truth = truth.assign_coords({self.ensemble_dim: truth_realization})
-    # Forecast typically already has an ensemble coord...but sometimes it will
-    # have an ensemble *dim* but not a coord, and this will mess up xr.concat.
-    forecast = forecast.assign_coords(
-        {self.ensemble_dim: forecast[self.ensemble_dim]}
-    )
     combined = xr.concat([truth, forecast], dim=self.ensemble_dim)
     if self._break_ties_randomly:
       # It is not enough to just perturb forecast. Consider e.g. the case when
@@ -2024,7 +2018,6 @@ class RankHistogram(EnsembleMetric):
 
     def array_rank_one_hot(da: xr.DataArray) -> xr.DataArray:
       ensemble_size = forecast.sizes[self.ensemble_dim]
-      num_bins = self._num_bins_actual(ensemble_size)
       # order has the same dims as da, which is
       #   concat([truth, forecast], ensemble_dim)
       order = da.argsort(axis=da.dims.index(self.ensemble_dim))
