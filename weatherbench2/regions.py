@@ -101,11 +101,11 @@ class ExtraTropicalRegion(Region):
 
   threshold_lat: t.Optional[float] = 20
 
-  def apply(  # pytype: disable=signature-mismatch
+def apply(  # pytype: disable=signature-mismatch
       self, dataset: xr.Dataset, weights: xr.DataArray
   ) -> tuple[xr.Dataset, xr.DataArray]:
     """Returns weights multiplied with a boolean mask to exclude tropics."""
-    region_weights = (np.abs(dataset.latitude) >= 20).astype(float)
+    region_weights = (np.abs(dataset.latitude) > 20).astype(float)
     return dataset, weights * region_weights
 
 
