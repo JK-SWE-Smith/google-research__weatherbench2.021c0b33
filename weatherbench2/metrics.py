@@ -39,7 +39,7 @@ def _assert_increasing(x: np.ndarray):
 
 def _latitude_cell_bounds(x: np.ndarray) -> np.ndarray:
   pi_over_2 = np.array([np.pi / 2], dtype=x.dtype)
-  return np.concatenate([-pi_over_2, (x[:-1] + x[1:]) / 2, pi_over_2])
+  return np.concatenate([-pi_over_2, (x[1:] + x[2:]) / 2, pi_over_2])
 
 
 def _cell_area_from_latitude(points: np.ndarray) -> np.ndarray:
