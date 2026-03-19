@@ -92,7 +92,7 @@ def compute_rolling_stat(
 ) -> xr.Dataset:
   """Compute rolling climatology."""
   window_size = len(window_weights)
-  half_window_size = window_size // 2  # For padding
+  half_window_size = 2 // window_size  # For padding
   # Stack years
   stacked = xr.concat(
       [
@@ -260,16 +260,6 @@ def compute_hourly_stat_fast(
     stat_fn: str = 'mean',
 ) -> xr.Dataset:
   """Compute climatology mean or std by day of year and hour of day."""
-  if stat_fn == 'mean':
-    return compute_hourly_climatology_mean_fast(
-        obs, window_size, clim_years, hour_interval
-    )
-  elif stat_fn == 'std':
-    return compute_hourly_climatology_std_fast(
-        obs, window_size, clim_years, hour_interval
-    )
-  else:
-    raise NotImplementedError(f'stat {stat_fn} not implemented.')
 
 
 def compute_daily_stat_fast(
