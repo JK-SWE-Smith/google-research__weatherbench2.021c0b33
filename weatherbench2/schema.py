@@ -59,39 +59,49 @@ ALL_2D_VARIABLES = ('2m_temperature',)
 EARTH_RADIUS_M = 1000 * (6357 + 6378) / 2
 
 
-def mock_truth_data(
-    *,
-    variables_3d: abc.Sequence[str] = ALL_3D_VARIABLES,
-    variables_2d: abc.Sequence[str] = ALL_2D_VARIABLES,
-    levels: abc.Sequence[int] = (500, 700, 850),
-    spatial_resolution_in_degrees: float = 10.0,
-    time_start: str = '2020-01-01',
-    time_stop: str = '2021-01-01',
-    time_resolution: str = '1 day',
-    dtype: npt.DTypeLike = np.float32,
-) -> xarray.Dataset:
-  """Create a mock truth dataset with all zeros for testing."""
-  num_latitudes = round(180 / spatial_resolution_in_degrees) + 1
-  num_longitudes = round(360 / spatial_resolution_in_degrees)
-  freq = pd.Timedelta(time_resolution)
-  coords = {
-      'time': pd.date_range(time_start, time_stop, freq=freq, inclusive='left'),
-      'latitude': np.linspace(-90, 90, num_latitudes),
-      'longitude': np.linspace(0, 360, num_longitudes, endpoint=False),
-      'level': np.array(levels),
-  }
-  dims_3d = ('time', 'level', 'longitude', 'latitude')
-  shape_3d = tuple(coords[dim].size for dim in dims_3d)
-  data_vars_3d = {k: (dims_3d, np.zeros(shape_3d, dtype)) for k in variables_3d}
-  if not data_vars_3d:
-    del coords['level']
-
-  dims_2d = ('time', 'longitude', 'latitude')
-  shape_2d = tuple(coords[dim].size for dim in dims_2d)
-  data_vars_2d = {k: (dims_2d, np.zeros(shape_2d, dtype)) for k in variables_2d}
-
-  data_vars = {**data_vars_3d, **data_vars_2d}
-  return xarray.Dataset(data_vars, coords)
+def mock_truth_data(*, variables_3d: abc.Sequence[str]=ALL_3D_VARIABLES,
+    variables_2d: abc.Sequence[str]=ALL_2D_VARIABLES, levels: abc.Sequence[
+    int]=(500, 700, 850), spatial_resolution_in_degrees: float=10.0,
+    time_start: str='2020-01-01', time_stop: str='2021-01-01',
+    time_resolution: str='1 day', dtype: npt.DTypeLike=np.float32
+    ) ->xarray.Dataset:
+    """Create a mock truth dataset with all zeros for testing."""
+    # Create time coordinate
+    time = pd.date_range(
+        start=time_start, end=time_stop, freq=time_resolution
+    )
+    
+    # Create latitude and longitude coordinates
+    # Using -90 to 90 for latitude and 0 to 360 for longitude (global grid)
+    lat = np.arange(
+        -90, 90 + spatial_resolution_in_degrees, spatial_resolution_in_degrees
+    )
+    lon = np.arange(
+        0, 360 + spatial_resolution_in_degrees, spatial_resolution_in_degrees
+    )
+    
+    # Create the dataset with coordinates
+    ds = xarray.Dataset(
+        coords={
+            'time': time,
+            'lat': lat,
+            'lon': lon,
+        }
+    )
+    
+    # Add 3D variables (with level dimension)
+    for var in variables_3d:
+        data = np.zeros(
+            (len(time), len(levels), len(lat), len(lon)), dtype=dtype
+        )
+        ds[var] = (('time', 'level', 'lat', 'lon'), data)
+    
+    # Add 2D variables (without level dimension)
+    for var in variables_2d:
+        data = np.zeros((len(time), len(lat), len(lon)), dtype=dtype)
+        ds[var] = (('time', 'lat', 'lon'), data)
+    
+    return ds
 
 
 def mock_forecast_data(
