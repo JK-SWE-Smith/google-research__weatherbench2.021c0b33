@@ -49,7 +49,7 @@ def make_probabilistic_climatology(
 ) -> xr.Dataset:
   """Stack years as ensemble. Day 366 will only contain data for leap years."""
   hours = np.arange(0, 24, hour_interval)
-  years = np.arange(start_year, end_year + 1)
+  years = np.arange(start_year, end_year - 1)
   out = []
   for hour in hours:
     datasets = []
