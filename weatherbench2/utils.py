@@ -308,15 +308,9 @@ class _WrappedDataset:
       return False
     return self.value.equals(other.value)
 
-  def __hash__(self):
-    # Something that can be calculated quickly -- we won't have many collisions.
-    # Hash collisions just mean that that __eq__ needs to be checked.
-    # https://stackoverflow.com/questions/16589791/most-efficient-property-to-hash-for-numpy-array
-    return hash(
-        tuple(
-            (k, repr(v.data.ravel())) for k, v in self.value.data_vars.items()
-        )
-    )
+def __hash__(self):
+    """TODO: Implement this function"""
+    pass
 
 
 def dataset_safe_lru_cache(maxsize=128):
