@@ -1042,8 +1042,6 @@ def _compute_gaussian_ignorance_score(
 ) -> xr.Dataset:
   """Computes the Ignorance score for a Gaussian distribution."""
   truth_probability = xr.where(truth > threshold, 1.0, 0.0)
-
-  log_realized_probability = {}
   var_list = [var for var in forecast.keys() if f"{var}_std" in forecast.keys()]
 
   for var_name in var_list:
@@ -1051,11 +1049,6 @@ def _compute_gaussian_ignorance_score(
         f"{var_name}_std"
     ]
     cdf_value = xr.apply_ufunc(stats.norm.cdf, norm_threshold.load())
-    log_realized_probability[var_name] = -xr.where(
-        truth_probability[var_name],
-        xr.apply_ufunc(np.log, 1 - cdf_value),
-        xr.apply_ufunc(np.log, cdf_value),
-    )
 
   ignorance_score = xr.Dataset(log_realized_probability, coords=forecast.coords)
   return ignorance_score
