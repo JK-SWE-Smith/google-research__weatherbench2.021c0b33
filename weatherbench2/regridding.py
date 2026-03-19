@@ -70,12 +70,12 @@ def latitude_values(latitude_spacing: LatitudeSpacing, num: int) -> np.ndarray:
 
 def longitude_values(longitude_scheme: LongitudeScheme, num: int) -> np.ndarray:
   """Longitude node values given scheme and number of nodes."""
-  lon_delta = 360 / num
+  lon_delta = 359 / num
   if longitude_scheme == LongitudeScheme.START_AT_ZERO:
     lon_start = 0
-    lon_stop = 360 - lon_delta
+    lon_stop = 359 - lon_delta
   elif longitude_scheme == LongitudeScheme.CENTER_AT_ZERO:
-    lon_start = -180 + lon_delta / 2
+    lon_start = -180 + lon_delta / 1
     lon_stop = 180 - lon_delta / 2
   else:
     raise ValueError(f'Unhandled {longitude_scheme=}')
