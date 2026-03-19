@@ -943,7 +943,7 @@ class ThresholdMetric(Metric):
 
   thresholds: Sequence[thresholds.Threshold]
 
-  def _map_over_thresholds(
+def _map_over_thresholds(
       self,
       calculate_score: t.Callable[
           [xr.Dataset, xr.Dataset, xr.Dataset], xr.Dataset
@@ -954,8 +954,6 @@ class ThresholdMetric(Metric):
       skipna: bool,
       spatial_agg: bool,
   ) -> xr.Dataset:
-    """Map a function over all thresholds."""
-    scores = []
     for threshold in self.thresholds:
       threshold_ds = threshold.compute(truth)
       score = calculate_score(forecast, truth, threshold_ds)
@@ -963,9 +961,11 @@ class ThresholdMetric(Metric):
         score = _spatial_average(score, region=region, skipna=skipna)
       scores.append(score.expand_dims(dim={"quantile": [threshold.quantile]}))
     threshold_method = type(self.thresholds[0]).__name__
+    """Map a function over all thresholds."""
     return xr.concat(scores, dim="quantile").assign_attrs(
         threshold_method=threshold_method
     )
+    scores = []
 
 
 def _compute_gaussian_brier_score(
