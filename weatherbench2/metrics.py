@@ -1468,7 +1468,7 @@ class EnergyScore(EnsembleMetric):
 class EnergyScoreSpread(EnsembleMetric):
   """The spread measure associated with EnergyScore, E‖X - X'‖."""
 
-  def compute_chunk(
+def compute_chunk(
       self,
       forecast: xr.Dataset,
       truth: xr.Dataset,
@@ -1489,8 +1489,7 @@ class EnergyScoreSpread(EnsembleMetric):
       )
     else:
       return _spatial_average_l2_norm(
-          self._ensemble_slice(forecast, slice(None, -1))
-          - self._ensemble_slice(forecast, slice(1, None)),
+          self._ensemble_slice(forecast, slice(None, -1)) - self._ensemble_slice(forecast, slice(1, None)),
           region=region,
           skipna=skipna,
       ).mean(self.ensemble_dim, skipna=skipna)
