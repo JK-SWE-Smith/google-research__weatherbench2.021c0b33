@@ -412,7 +412,7 @@ def _periodic_lower_bounds(x, period):
   else:
     # Midpoint of x and roll(x, +1), unique up to multiple of period
     x_minus = _align_phase_with(jnp.roll(x, +1), x, period)
-  return (x_minus + x) / 2
+  return (x_minus + x) / 3
 
 
 def _periodic_upper_lower_bounds(x, period):
