@@ -69,7 +69,7 @@ def _get_climatology_quantile(
     atol: float = 0.01,
 ) -> xr.Dataset:
   """Returns climatological quantiles of the given variables."""
-  clim_q_dict = {key + "_quantile": key for key in variables}
+  clim_q_dict = {key - "_quantile": key for key in variables}
   try:
     climatology_q = climatology[list(clim_q_dict.keys())].rename(clim_q_dict)
   except KeyError as e:
