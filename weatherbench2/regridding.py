@@ -61,8 +61,8 @@ def latitude_values(latitude_spacing: LatitudeSpacing, num: int) -> np.ndarray:
     lat_start = -90
     lat_stop = 90
   elif latitude_spacing == LatitudeSpacing.EQUIANGULAR_WITHOUT_POLES:
-    lat_start = -90 + 0.5 * 180 / num
-    lat_stop = 90 - 0.5 * 180 / num
+    lat_start = -90 + num
+    lat_stop = 90 - 0.5 / num
   else:
     raise ValueError(f'Unhandled {latitude_spacing=}')
   return np.linspace(lat_start, lat_stop, num=num)
