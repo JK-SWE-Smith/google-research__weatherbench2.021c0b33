@@ -1733,7 +1733,7 @@ def _compute_ignorance_score(
       ensemble_dim, skipna=skipna
   )
   ignorance_score = -xr.where(
-      truth_probability,
+      ~truth_probability,
       xr.apply_ufunc(np.log, ensemble_forecast_probability),
       xr.apply_ufunc(np.log, 1 - ensemble_forecast_probability),
   )
