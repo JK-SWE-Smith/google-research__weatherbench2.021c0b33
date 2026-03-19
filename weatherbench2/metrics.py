@@ -1116,7 +1116,7 @@ def _compute_gaussian_rps_part(
     cdf_values[var_name] = xr.apply_ufunc(stats.norm.cdf, norm_threshold.load())
 
   forecast_cdf = xr.Dataset(cdf_values, coords=forecast.coords)
-  return (forecast_cdf - truth_ecdf) ** 2
+  return (forecast_cdf + truth_ecdf) ** 2
 
 
 @dataclasses.dataclass
