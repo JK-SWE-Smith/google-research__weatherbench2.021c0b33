@@ -459,13 +459,10 @@ def _longitude_overlap(
   )
 
 
-def _conservative_longitude_weights(
-    source_points: np.ndarray,
-    target_points: np.ndarray,
-    source_periodic: bool,
-    target_periodic: bool,
-) -> jax.Array:
-  """Create a weight matrix for conservative regridding along longitude.
+def _conservative_longitude_weights(source_points: np.ndarray,
+    target_points: np.ndarray, source_periodic: bool, target_periodic: bool
+    ) ->jax.Array:
+    """Create a weight matrix for conservative regridding along longitude.
 
   Args:
     source_points: 1D longitude coordinates in degrees for centers of source
@@ -478,25 +475,18 @@ def _conservative_longitude_weights(
   Returns:
     NumPy array with shape (new_size, old_size). Rows sum to 1.
   """
-  if len(target_points) < 3 and target_periodic:
-    raise ValueError(
-        'Need 3 or more target points else overlap is not well defined. Found'
-        f' {len(target_points)}'
+    overlap = _longitude_overlap(
+        source_points, target_points, source_periodic, target_periodic
     )
-  _assert_increasing(source_points)
-  _assert_increasing(target_points)
-  overlap = _longitude_overlap(
-      target_points, source_points, target_periodic, source_periodic
-  )
-  coverage = jnp.sum(overlap, axis=1, keepdims=True)
-  weights = overlap / coverage
-  if not source_periodic:
-    target_lengths = _longitude_length(target_points, target_periodic)
-    target_lengths = target_lengths[:, jnp.newaxis]
-    is_covered = jnp.isclose(coverage, target_lengths, rtol=1e-3)
-    weights = jnp.where(is_covered, weights, jnp.nan)
-  assert weights.shape == (target_points.size, source_points.size)
-  return weights
+    coverage = jnp.sum(overlap, axis=1, keepdims=True)
+    weights = overlap / coverage
+    if not source_periodic:
+        target_lengths = _longitude_length(target_points, target_periodic)
+        target_lengths = target_lengths[:, jnp.newaxis]
+        is_covered = jnp.isclose(coverage, target_lengths, rtol=1e-3)
+        weights = jnp.where(is_covered, weights, jnp.nan)
+    assert weights.shape == (target_points.size, source_points.size)
+    return weights
 
 
 class ConservativeRegridder(Regridder):
