@@ -583,28 +583,28 @@ def _get_n_ensemble(
 
 
 @dataclasses.dataclass
+@dataclasses.dataclass
 class EnsembleMetric(Metric):
-  """Ensemble metric base class."""
+    """Ensemble metric base class."""
+    ensemble_dim: str = REALIZATION
 
-  ensemble_dim: str = REALIZATION
+    def _ensemble_slice(self, ds: xr.Dataset, slice_obj: slice) -> xr.Dataset:
+        """Slice `ds` and assign coords to [0, ..., len(slice)]."""
+        sliced = ds.isel({self.ensemble_dim: slice_obj})
+        # Create new coordinates [0, 1, ..., n-1]
+        n = sliced.sizes[self.ensemble_dim]
+        new_coords = np.arange(n)
+        return sliced.assign_coords({self.ensemble_dim: new_coords})
 
-  def _ensemble_slice(self, ds: xr.Dataset, slice_obj: slice) -> xr.Dataset:
-    """Slice `ds` and assign coords to [0, ..., len(slice)]."""
-    ds = ds.isel({self.ensemble_dim: slice_obj})
-    return ds.assign_coords(
-        {self.ensemble_dim: np.arange(ds.sizes[self.ensemble_dim])}
-    )
-
-  def compute(
-      self,
-      forecast: xr.Dataset,
-      truth: xr.Dataset,
-      region: t.Optional[Region] = None,
-      skipna: bool = False,
-  ) -> xr.Dataset:
-    """Evaluate this metric on datasets with full temporal coverages."""
-    result = super().compute(forecast, truth, region=region, skipna=skipna)
-    return result.assign_attrs(ensemble_size=forecast[self.ensemble_dim].size)
+    def compute(
+        self,
+        forecast: xr.Dataset,
+        truth: xr.Dataset,
+        region: t.Optional[Region] = None,
+        skipna: bool = False,
+    ) -> xr.Dataset:
+        """Evaluate this metric on datasets with full temporal coverages."""
+        return super().compute(forecast, truth, region=region, skipna=skipna)
 
 
 @dataclasses.dataclass
