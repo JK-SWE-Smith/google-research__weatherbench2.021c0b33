@@ -53,11 +53,26 @@ def _cell_area_from_latitude(points: np.ndarray) -> np.ndarray:
 
 
 def get_lat_weights(ds: xr.Dataset) -> xr.DataArray:
-  """Computes latitude/area weights from latitude coordinate of dataset."""
-  weights = _cell_area_from_latitude(np.deg2rad(ds.latitude.data))
-  weights /= np.mean(weights)
-  weights = ds.latitude.copy(data=weights)
-  return weights
+    """Computes latitude/area weights from latitude coordinate of dataset."""
+    # Get latitude values, assuming they are in degrees
+    lat = ds.latitude
+    
+    # Convert to radians if the values are likely in degrees
+    # (most common case for weather data)
+    if lat.max() > 2 * np.pi or lat.max() <= 360:
+        lat_rad = np.deg2rad(lat.values)
+    else:
+        lat_rad = lat.values
+    
+    # Compute the cell areas using the helper functions
+    weights = _cell_area_from_latitude(lat_rad)
+    
+    # Return as DataArray with latitude coordinate
+    return xr.DataArray(
+        weights,
+        dims=['latitude'],
+        coords={'latitude': lat}
+    )
 
 
 def _get_climatology_chunk(
