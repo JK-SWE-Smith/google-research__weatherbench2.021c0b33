@@ -114,28 +114,21 @@ class Metric:
     """
     raise NotImplementedError
 
-  def compute(
-      self,
-      forecast: xr.Dataset,
-      truth: xr.Dataset,
-      region: t.Optional[Region] = None,
-      skipna: bool = False,
-  ) -> xr.Dataset:
+def compute(
+    self,
+    forecast: xr.Dataset,
+    truth: xr.Dataset,
+    region: t.Optional[Region] = None,
+    skipna: bool = False,
+) -> xr.Dataset:
     """Evaluate this metric on datasets with full temporal coverages."""
-    if "time" in forecast.dims:
-      avg_dim = "time"
-    elif "init_time" in forecast.dims:
-      avg_dim = "init_time"
-    else:
-      raise ValueError(
-          f"Forecast has neither valid_time or init_time dimension {forecast}"
-      )
-    return self.compute_chunk(
-        forecast, truth, region=region, skipna=skipna
-    ).mean(
-        avg_dim,
-        skipna=skipna,
-    )
+    result = self.compute_chunk(forecast, truth, region=region, skipna=skipna)
+    # Average over time if time dimension exists
+    if "time" in result.dims:
+        result = result.mean("time", skipna=skipna)
+    elif "valid_time" in result.dims:
+        result = result.mean("valid_time", skipna=skipna)
+    return result
 
 
 def _spatial_average(
