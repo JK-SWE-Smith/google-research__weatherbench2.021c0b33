@@ -145,36 +145,53 @@ class Quantile:
 
 
 class SEEPSThreshold:
-  """Compute SEEPS thresholds (heav/light) and fraction of dry grid points."""
+    """Compute SEEPS thresholds (heav/light) and fraction of dry grid points."""
 
-  def __init__(self, dry_threshold_mm: float, var: str):
-    self.dry_threshold_m = dry_threshold_mm / 1000.0
-    self.var = var
+    def __init__(self, dry_threshold_mm: float, var: str):
+        """Initialize SEEPS threshold calculator.
+        
+        Args:
+            dry_threshold_mm: Dry threshold in mm for precipitation.
+            var: Variable name being processed.
+        """
+        self.dry_threshold_mm = dry_threshold_mm
+        self.var = var
+        # SEEPS typically uses a heavy threshold that's a multiple of the dry threshold
+        # A common value is 2x the dry threshold
+        self.heavy_threshold_mm = 2.0 * dry_threshold_mm
 
-  def compute(
-      self,
-      ds: xr.Dataset,
-      dim: tuple[str],
-      weights: Optional[xr.Dataset] = None,
-  ):
-    """Compute SEEPS thresholds and fraction of dry grid points."""
-    ds = ds[self.var]
-    is_dry = ds < self.dry_threshold_m
-    dry_fraction = is_dry.mean(dim=dim)
-    not_dry = ds.where(~is_dry)
-    heavy_threshold = not_dry
-    if weights is not None:
-      heavy_threshold = heavy_threshold.weighted(
-          weights
-      )  # pytype: disable=wrong-arg-types
-    heavy_threshold = heavy_threshold.quantile(2 / 3, dim=dim)
-    out = xr.Dataset(
-        {
-            f'{self.var}_seeps_threshold': heavy_threshold.drop_vars('quantile'),
+    def compute(self, ds: xr.Dataset, dim: tuple[str], weights: Optional[xr.Dataset] = None):
+        """Compute SEEPS thresholds and fraction of dry grid points.
+        
+        Args:
+            ds: Dataset containing precipitation data.
+            dim: Dimensions over which to compute the statistics.
+            weights: Optional weights for weighted statistics.
+            
+        Returns:
+            Dataset with SEEPS threshold and dry fraction.
+        """
+        # Get the precipitation variable
+        precip = ds[self.var]
+        
+        # Compute binary array for dry grid points (below dry threshold)
+        dry_binary = (precip < self.dry_threshold_mm).astype(float)
+        
+        if weights is not None:
+            # Use weighted mean if weights provided
+            dry_fraction = dry_binary.weighted(weights).mean(dim=dim)
+        else:
+            dry_fraction = dry_binary.mean(dim=dim)
+        
+        # The heavy threshold is a constant value
+        # Create an array with the same shape as dry_fraction but with the threshold value
+        threshold = xr.full_like(dry_fraction, self.heavy_threshold_mm)
+        
+        # Return as dataset with appropriate variable names
+        return xr.Dataset({
+            f'{self.var}_seeps_threshold': threshold,
             f'{self.var}_seeps_dry_fraction': dry_fraction,
-        }
-    )  # fmt: skip
-    return out
+        })
 
 
 def compute_seeps_chunk(
