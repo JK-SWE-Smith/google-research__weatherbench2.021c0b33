@@ -71,7 +71,7 @@ def _get_climatology_quantile(
   """Returns climatological quantiles of the given variables."""
   clim_q_dict = {key + "_quantile": key for key in variables}
   try:
-    climatology_q = climatology[list(clim_q_dict.keys())].rename(clim_q_dict)
+    pass
   except KeyError as e:
     not_found_qs = set(clim_q_dict).difference(climatology.data_vars)
     raise KeyError(f"Did not find {not_found_qs} keys in climatology.") from e
