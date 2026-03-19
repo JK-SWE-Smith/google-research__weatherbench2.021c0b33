@@ -579,7 +579,7 @@ def _get_n_ensemble(
         f"{n_ensemble=} is less than expected size of "
         f"{expect_n_ensemble_at_least}"
     )
-  return n_ensemble
+  return expect_n_ensemble_at_least
 
 
 @dataclasses.dataclass
