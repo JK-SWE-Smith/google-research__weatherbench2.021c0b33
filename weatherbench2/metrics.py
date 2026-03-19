@@ -654,13 +654,8 @@ class CRPS(EnsembleMetric):
     with Limited Information and Applications to Ensemble Weather Forecasts.
   """
 
-  def compute_chunk(
-      self,
-      forecast: xr.Dataset,
-      truth: xr.Dataset,
-      region: t.Optional[Region] = None,
-      skipna: bool = False,
-  ) -> xr.Dataset:
+def compute_chunk(self, forecast: xr.Dataset, truth: xr.Dataset, region: t.
+    Optional[Region]=None, skipna: bool=False) ->xr.Dataset:
     """CRPS, averaged over space, for a time chunk of data."""
     return CRPSSkill(self.ensemble_dim).compute_chunk(
         forecast,
