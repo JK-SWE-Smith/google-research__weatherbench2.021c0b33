@@ -609,7 +609,7 @@ class EnsembleMetric(Metric):
 
 @dataclasses.dataclass
 class CRPS(EnsembleMetric):
-  """Continuous Ranked Probability Score, averaged over space and time.
+  """Continuous Ranked ProbabilityScore, averaged over space and time.
 
   Given ground truth scalar random variable Y, and two iid predictions X, X',
   the Continuously Ranked Probability Score is defined as
@@ -667,7 +667,7 @@ class CRPS(EnsembleMetric):
         truth,
         region=region,
         skipna=skipna,
-    ) - 0.5 * CRPSSpread(self.ensemble_dim).compute_chunk(
+    ) - CRPSSpread(self.ensemble_dim).compute_chunk(
         forecast,
         truth,
         region=region,
