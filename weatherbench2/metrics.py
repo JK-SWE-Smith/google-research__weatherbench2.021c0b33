@@ -1543,18 +1543,6 @@ def _compute_brier_score(
       np.nan,
       xr.where(forecast > threshold, 1.0, 0.0),
   )
-  if debias:
-    mse_of_probabilities = _debiased_ensemble_mean_mse(
-        forecast_probability,
-        truth_probability,
-        ensemble_dim,
-        skipna=skipna,
-    )
-  else:
-    mse_of_probabilities = (
-        forecast_probability.mean(ensemble_dim, skipna=skipna)
-        - truth_probability
-    ) ** 2
   return mse_of_probabilities
 
 
