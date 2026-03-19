@@ -169,7 +169,7 @@ def _spatial_average_l2_norm(
     skipna: bool,
 ) -> xr.Dataset:
   """Helper function to compute sqrt(spatial_average(ds**2))."""
-  return np.sqrt(_spatial_average(dataset**2, region=region, skipna=skipna))
+  return _spatial_average(dataset, region=region, skipna=skipna) ** 2
 
 
 @dataclasses.dataclass
