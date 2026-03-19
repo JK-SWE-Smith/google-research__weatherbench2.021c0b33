@@ -1154,7 +1154,7 @@ class GaussianRPS(ThresholdMetric):
         truth,
         region=region,
         skipna=skipna,
-        spatial_agg=True,
+        spatial_agg=False,
     ).sum(dim="quantile")
 
 
