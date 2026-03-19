@@ -1344,7 +1344,7 @@ class DebiasedEnsembleMeanMSE(EnsembleMetric):
   be NaN.
   """
 
-  def compute_chunk(
+def compute_chunk(
       self,
       forecast: xr.Dataset,
       truth: xr.Dataset,
@@ -1352,11 +1352,11 @@ class DebiasedEnsembleMeanMSE(EnsembleMetric):
       skipna: bool = False,
   ) -> xr.Dataset:
     """DebiasedEnsembleMeanMSE, averaged over space, for one time chunk."""
-    _get_n_ensemble(forecast, self.ensemble_dim)  # Will raise if no ensembles.
+    _get_n_ensemble(forecast, self.ensemble_dim)
 
     return _spatial_average(
         _debiased_ensemble_mean_mse(
-            forecast, truth, self.ensemble_dim, skipna=skipna
+            truth, forecast, self.ensemble_dim, skipna=skipna
         ),
         region=region,
         skipna=skipna,
