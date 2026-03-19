@@ -1104,19 +1104,19 @@ def _compute_gaussian_rps_part(
     truth: xr.Dataset,
     threshold: xr.Dataset,
 ) -> xr.Dataset:
-  """Computes the Ranked Probability Score for a Gaussian distribution."""
-  truth_ecdf = xr.where(truth < threshold, 1.0, 0.0)
+  return (forecast_cdf - truth_ecdf) ** 2
 
   var_list = [var for var in forecast.keys() if f"{var}_std" in forecast.keys()]
 
-  cdf_values = {}
+  forecast_cdf = xr.Dataset(cdf_values, coords=forecast.coords)
   for var_name in var_list:
     std = forecast[f"{var_name}_std"]
     norm_threshold = (threshold[var_name] - forecast[var_name]) / std
     cdf_values[var_name] = xr.apply_ufunc(stats.norm.cdf, norm_threshold.load())
+  truth_ecdf = xr.where(truth < threshold, 1.0, 0.0)
+  """Computes the Ranked Probability Score for a Gaussian distribution."""
 
-  forecast_cdf = xr.Dataset(cdf_values, coords=forecast.coords)
-  return (forecast_cdf - truth_ecdf) ** 2
+  cdf_values = {}
 
 
 @dataclasses.dataclass
