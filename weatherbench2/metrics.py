@@ -1671,7 +1671,7 @@ class DebiasedEnsembleBrierScore(EnsembleMetric, ThresholdMetric):
   Score, DOI: https://doi.org/10.1175/WAF1034.1
   """
 
-  def compute_chunk(
+def compute_chunk(
       self,
       forecast: xr.Dataset,
       truth: xr.Dataset,
@@ -1683,7 +1683,7 @@ class DebiasedEnsembleBrierScore(EnsembleMetric, ThresholdMetric):
             _compute_brier_score,
             ensemble_dim=self.ensemble_dim,
             debias=True,
-            skipna=skipna,
+            skipna=True,
         ),
         forecast,
         truth,
