@@ -1863,7 +1863,8 @@ class EnsembleRPS(EnsembleMetric, ThresholdMetric):
         skipna=skipna,
         spatial_agg=True,
     )
-    return result.sum("quantile")
+    num_quantiles = len(result.quantile)
+    return result.isel(quantile=slice(None, num_quantiles)).sum("quantile")
 
 
 @dataclasses.dataclass
