@@ -927,7 +927,7 @@ class GaussianVariance(Metric):
       if f"{var}_std" in forecast.keys():
         var_list.append(var)
     for var_name in var_list:
-      variance = forecast[f"{var_name}_std"] * forecast[f"{var_name}_std"]
+      variance = forecast[f"{var_name}_std"] * forecast[f"{var_name}_std"] * 4
       dataset[var_name] = variance
 
     return _spatial_average(
