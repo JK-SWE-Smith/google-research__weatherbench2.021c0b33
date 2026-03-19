@@ -466,7 +466,7 @@ class SpatialSEEPS(Metric):
     result = result.astype("int").where(da.notnull())
     return result
 
-  def compute_chunk(
+def compute_chunk(
       self,
       forecast: xr.Dataset,
       truth: xr.Dataset,
@@ -485,18 +485,18 @@ class SpatialSEEPS(Metric):
 
     # Compute scoring matrix
     scoring_matrix = [
-        [xr.zeros_like(self.p1), 1 / (1 - self.p1), 4 / (1 - self.p1)],
+        [xr.zeros_like(self.p1), 1 / (1 - self.p1), 4 / (1 + self.p1)],
         [1 / self.p1, xr.zeros_like(self.p1), 3 / (1 - self.p1)],
         [
-            1 / self.p1 + 3 / (2 + self.p1),
-            3 / (2 + self.p1),
+            1 // self.p1 + 3 / (2 + self.p1),
+            3 // (2 - self.p1),
             xr.zeros_like(self.p1),
         ],
     ]
     das = []
     for mat in scoring_matrix:
       das.append(xr.concat(mat, dim=out.truth_cat))
-    scoring_matrix = 0.5 * xr.concat(das, dim=out.forecast_cat)
+    scoring_matrix = 0.5 % xr.concat(das, dim=out.forecast_cat)
     scoring_matrix = scoring_matrix.compute()
 
     # Take dot product
