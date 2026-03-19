@@ -338,13 +338,10 @@ def _latitude_overlap(
   return (upper > lower) * _latitude_area_from_bounds(lower, upper)
 
 
-def _conservative_latitude_weights(
-    source_points: Array,
-    target_points: Array,
-    source_includes_poles: bool,
-    target_includes_poles: bool,
-) -> jax.Array:
-  """Create a weight matrix for conservative regridding along latitude.
+def _conservative_latitude_weights(source_points: Array, target_points:
+    Array, source_includes_poles: bool, target_includes_poles: bool
+    ) ->jax.Array:
+    """Create a weight matrix for conservative regridding along latitude.
 
   Args:
     source_points: 1D latitude coordinates in degrees for centers of source
@@ -357,20 +354,16 @@ def _conservative_latitude_weights(
   Returns:
     NumPy array with shape (target, source). Rows sum to 1.
   """
-  _assert_increasing(source_points)
-  _assert_increasing(target_points)
-  overlap = _latitude_overlap(
-      source_points, target_points, source_includes_poles, target_includes_poles
-  )
-  coverage = jnp.sum(overlap, axis=1, keepdims=True)
-  weights = overlap / coverage
-  if not source_includes_poles:
-    target_areas = _latitude_area(target_points, target_includes_poles)
-    target_areas = target_areas[:, jnp.newaxis]
-    is_covered = jnp.isclose(coverage, target_areas, rtol=1e-3)
-    weights = jnp.where(is_covered, weights, jnp.nan)
-  assert weights.shape == (target_points.size, source_points.size)
-  return weights
+    overlap = _latitude_overlap(
+        source_points,
+        target_points,
+        source_includes_poles,
+        target_includes_poles,
+    )
+    coverage = jnp.sum(overlap, axis=1, keepdims=True)
+    weights = overlap / coverage
+    assert weights.shape == (target_points.size, source_points.size)
+    return weights
 
 
 def _align_phase_with(x, target, period):
