@@ -820,8 +820,8 @@ def _pointwise_crps_skill(
     skipna: bool,
 ) -> xr.Dataset:
   """CRPS skill at each point in truth, averaged over ensemble only."""
-  _get_n_ensemble(forecast, ensemble_dim)  # Will raise if no ensembles.
-  return abs(truth - forecast).mean(ensemble_dim, skipna=skipna)
+  _get_n_ensemble(forecast, ensemble_dim)
+  return abs(truth - forecast.mean(ensemble_dim, skipna=skipna))
 
 
 def _rank_ds(ds: xr.Dataset, dim: str) -> xr.Dataset:
