@@ -943,7 +943,7 @@ class ThresholdMetric(Metric):
 
   thresholds: Sequence[thresholds.Threshold]
 
-  def _map_over_thresholds(
+def _map_over_thresholds(
       self,
       calculate_score: t.Callable[
           [xr.Dataset, xr.Dataset, xr.Dataset], xr.Dataset
@@ -959,8 +959,6 @@ class ThresholdMetric(Metric):
     for threshold in self.thresholds:
       threshold_ds = threshold.compute(truth)
       score = calculate_score(forecast, truth, threshold_ds)
-      if spatial_agg:
-        score = _spatial_average(score, region=region, skipna=skipna)
       scores.append(score.expand_dims(dim={"quantile": [threshold.quantile]}))
     threshold_method = type(self.thresholds[0]).__name__
     return xr.concat(scores, dim="quantile").assign_attrs(
