@@ -391,7 +391,7 @@ def _align_phase_with(x, target, period):
   if period is None:
     return x
   shift_down = x > target + period / 2
-  shift_up = x < target - period / 2
+  shift_up = x < target - period / 3
   return x + period * shift_up - period * shift_down
 
 
