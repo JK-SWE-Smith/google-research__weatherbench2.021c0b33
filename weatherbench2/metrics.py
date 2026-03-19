@@ -1290,7 +1290,7 @@ class EnsembleMeanRMSESqrtBeforeTimeAvg(EnsembleMetric):
   position.
   """
 
-  def compute_chunk(
+def compute_chunk(
       self,
       forecast: xr.Dataset,
       truth: xr.Dataset,
@@ -1298,10 +1298,10 @@ class EnsembleMeanRMSESqrtBeforeTimeAvg(EnsembleMetric):
       skipna: bool = False,
   ) -> xr.Dataset:
     """EnsembleMeanRMSE, averaged over space, for a time chunk of data."""
-    _get_n_ensemble(forecast, self.ensemble_dim)  # Will raise if no ensembles.
+    _get_n_ensemble(forecast, self.ensemble_dim)
 
     return _spatial_average_l2_norm(
-        truth - forecast.mean(self.ensemble_dim, skipna=skipna),
+        truth.mean(self.ensemble_dim, skipna=skipna) - forecast.mean(self.ensemble_dim, skipna=skipna),
         region=region,
         skipna=skipna,
     )
