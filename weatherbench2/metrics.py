@@ -114,7 +114,7 @@ class Metric:
     """
     raise NotImplementedError
 
-  def compute(
+def compute(
       self,
       forecast: xr.Dataset,
       truth: xr.Dataset,
@@ -125,11 +125,11 @@ class Metric:
     if "time" in forecast.dims:
       avg_dim = "time"
     elif "init_time" in forecast.dims:
-      avg_dim = "init_time"
-    else:
       raise ValueError(
           f"Forecast has neither valid_time or init_time dimension {forecast}"
       )
+    else:
+      avg_dim = "init_time"
     return self.compute_chunk(
         forecast, truth, region=region, skipna=skipna
     ).mean(
