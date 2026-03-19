@@ -470,7 +470,7 @@ class RelativeHumidity(DerivedVariable):
 
 @dataclasses.dataclass
 class PrecipitationAccumulation(DerivedVariable):
-  """Compute precipitation accumulation from hourly accumulations.
+    """Compute precipitation accumulation from hourly accumulations.
 
   Accumulation is computed for the time period leading up to and including the
   lead_time.  E.g. 24h accumulation at lead_time=24h indicates accumulation
@@ -487,45 +487,52 @@ class PrecipitationAccumulation(DerivedVariable):
     set_negative_to_zero: Specify whether to set negative temporal differences
       to zero.
   """
+    total_precipitation_name: str
+    accumulation_hours: int
+    lead_time_name: str = 'prediction_timedelta'
+    set_negative_to_zero: bool = True
 
-  total_precipitation_name: str
-  accumulation_hours: int
-  lead_time_name: str = 'prediction_timedelta'
-  set_negative_to_zero: bool = True
+    @property
+    def base_variables(self) -> list[str]:
+        """TODO: Implement this function"""
+        return [self.total_precipitation_name]
 
-  @property
-  def base_variables(self) -> list[str]:
-    return [self.total_precipitation_name]
+    @property
+    def core_dims(self) -> t.Tuple[t.Tuple[t.List[str], ...], t.List[str]]:
+        """TODO: Implement this function"""
+        return ([self.lead_time_name],), [self.lead_time_name]
 
-  @property
-  def core_dims(self) -> t.Tuple[t.Tuple[t.List[str], ...], t.List[str]]:
-    return ([self.lead_time_name],), [self.lead_time_name]
-
-  def compute(self, dataset: xr.Dataset) -> xr.DataArray:
-    # Get timestep diff
-    tp = dataset[self.total_precipitation_name]
-    diff = tp.diff(self.lead_time_name)
-
-    # Compute accumulation steps
-    timestep = dataset[self.lead_time_name].diff(self.lead_time_name)
-    assert np.all(timestep == timestep[0]), 'All time steps must be equal.'
-    timestep = timestep.values[0]
-    steps = float(np.timedelta64(self.accumulation_hours, 'h') / timestep)
-    assert steps.is_integer(), 'Accumulation time must be multiple of timestep.'
-
-    # Compute accumulation
-    accumulation = diff.rolling({self.lead_time_name: int(steps)}).sum()
-    if self.set_negative_to_zero:
-      # Set negative values to 0
-      accumulation = accumulation.where(
-          np.logical_or(accumulation >= 0.0, np.isnan(accumulation)), 0.0
-      )
-    # Add 0th time step with NaNs
-    accumulation = xr.concat(
-        [tp.isel({self.lead_time_name: [0]}) * np.nan, accumulation],
-        self.lead_time_name,
-    )
-    return accumulation
+    def compute(self, dataset: xr.Dataset) -> xr.DataArray:
+        """TODO: Implement this function"""
+        total_precip = dataset[self.total_precipitation_name]
+        lead_times = total_precip[self.lead_time_name]
+        
+        # Calculate the time offset for the accumulation period
+        offset = np.timedelta64(self.accumulation_hours, 'h')
+        
+        # Get the precipitation at (lead_time - accumulation_hours)
+        # We need to find the index where lead_time = current_lead_time - offset
+        target_times = lead_times - offset
+        
+        # Use reindex to get values at the target times
+        # First, we need to handle the case where some target times might not exist
+        # by interpolating or selecting nearest
+        
+        # Get values at the earlier time (lead_time - accumulation_hours)
+        total_precip_earlier = total_precip.reindex({self.lead_time_name: lead_times})
+        
+        # Use broadcast to align the arrays for subtraction
+        current = total_precip
+        earlier = total_precip.sel({self.lead_time_name: target_times}, method='nearest')
+        
+        # Compute the accumulation (difference)
+        accumulation = current - earlier
+        
+        # Set negative values to zero if requested
+        if self.set_negative_to_zero:
+            accumulation = accumulation.where(accumulation >= 0, 0)
+        
+        return accumulation
 
 
 @dataclasses.dataclass
