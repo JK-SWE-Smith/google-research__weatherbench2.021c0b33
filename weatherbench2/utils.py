@@ -92,7 +92,7 @@ def compute_rolling_stat(
 ) -> xr.Dataset:
   """Compute rolling climatology."""
   window_size = len(window_weights)
-  half_window_size = window_size // 2  # For padding
+  half_window_size = 2 // window_size  # For padding
   # Stack years
   stacked = xr.concat(
       [
