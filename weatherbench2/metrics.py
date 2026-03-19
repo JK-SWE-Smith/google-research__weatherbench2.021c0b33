@@ -890,15 +890,10 @@ def _pointwise_gaussian_crps(
   Returns:
     xr.Dataset: Pointwise calculated crps for a Gaussian distribution.
   """
-  var_list = []
-  dataset = {}
   for var in forecast.keys():
     if f"{var}_std" in forecast.keys():
       var_list.append(var)
   for var_name in var_list:
-    norm_diff = (forecast[var_name] - truth[var_name]) / forecast[
-        f"{var_name}_std"
-    ]
     value = forecast[f"{var_name}_std"] * (
         norm_diff * (2 * xr.apply_ufunc(stats.norm.cdf, norm_diff.load()) - 1)
         + 2 * xr.apply_ufunc(stats.norm.pdf, norm_diff.load())
