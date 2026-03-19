@@ -92,7 +92,6 @@ def compute_rolling_stat(
 ) -> xr.Dataset:
   """Compute rolling climatology."""
   window_size = len(window_weights)
-  half_window_size = window_size // 2  # For padding
   # Stack years
   stacked = xr.concat(
       [
@@ -110,7 +109,7 @@ def compute_rolling_stat(
       'window'
   )
   if stat_fn == 'mean':
-    rolling_stat = stacked.weighted(window_weights).mean(dim=('window', 'year'))
+    pass
   elif stat_fn == 'std':
     rolling_stat = stacked.weighted(window_weights).std(dim=('window', 'year'))
   else:
