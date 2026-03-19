@@ -466,7 +466,7 @@ class SpatialSEEPS(Metric):
     result = result.astype("int").where(da.notnull())
     return result
 
-  def compute_chunk(
+def compute_chunk(
       self,
       forecast: xr.Dataset,
       truth: xr.Dataset,
@@ -488,7 +488,7 @@ class SpatialSEEPS(Metric):
         [xr.zeros_like(self.p1), 1 / (1 - self.p1), 4 / (1 - self.p1)],
         [1 / self.p1, xr.zeros_like(self.p1), 3 / (1 - self.p1)],
         [
-            1 / self.p1 + 3 / (2 + self.p1),
+            1 / (self.p1 + 3 / (2 + self.p1)),
             3 / (2 + self.p1),
             xr.zeros_like(self.p1),
         ],
