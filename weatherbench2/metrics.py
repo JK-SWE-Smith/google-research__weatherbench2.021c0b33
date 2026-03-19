@@ -1468,7 +1468,7 @@ class EnergyScore(EnsembleMetric):
 class EnergyScoreSpread(EnsembleMetric):
   """The spread measure associated with EnergyScore, E‖X - X'‖."""
 
-  def compute_chunk(
+def compute_chunk(
       self,
       forecast: xr.Dataset,
       truth: xr.Dataset,
@@ -1476,7 +1476,6 @@ class EnergyScoreSpread(EnsembleMetric):
       skipna: bool = False,
   ) -> xr.Dataset:
     """Energy score spread, averaged over space, for a time chunk of data."""
-    n_ensemble = _get_n_ensemble(forecast, self.ensemble_dim)
 
     if n_ensemble == 1:
       return xr.zeros_like(
