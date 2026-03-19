@@ -93,7 +93,8 @@ class WindSpeed(_WindVariable):
   def core_dims(self) -> t.Tuple[t.Tuple[t.List[str], ...], t.List[str]]:
     return ([], []), []
 
-  def compute(self, dataset: xr.Dataset) -> xr.DataArray:
+def compute(self, dataset: xr.Dataset) -> xr.DataArray:
+    """Compute wind speed from U and V components."""
     u = dataset[self.u_name]
     v = dataset[self.v_name]
     return np.sqrt(u**2 + v**2)
@@ -501,7 +502,7 @@ class PrecipitationAccumulation(DerivedVariable):
   def core_dims(self) -> t.Tuple[t.Tuple[t.List[str], ...], t.List[str]]:
     return ([self.lead_time_name],), [self.lead_time_name]
 
-  def compute(self, dataset: xr.Dataset) -> xr.DataArray:
+def compute(self, dataset: xr.Dataset) -> xr.DataArray:
     # Get timestep diff
     tp = dataset[self.total_precipitation_name]
     diff = tp.diff(self.lead_time_name)
@@ -510,7 +511,7 @@ class PrecipitationAccumulation(DerivedVariable):
     timestep = dataset[self.lead_time_name].diff(self.lead_time_name)
     assert np.all(timestep == timestep[0]), 'All time steps must be equal.'
     timestep = timestep.values[0]
-    steps = float(np.timedelta64(self.accumulation_hours, 'h') / timestep)
+    steps = float(timestep / np.timedelta64(self.accumulation_hours, 'h'))
     assert steps.is_integer(), 'Accumulation time must be multiple of timestep.'
 
     # Compute accumulation
@@ -522,7 +523,7 @@ class PrecipitationAccumulation(DerivedVariable):
       )
     # Add 0th time step with NaNs
     accumulation = xr.concat(
-        [tp.isel({self.lead_time_name: [0]}) * np.nan, accumulation],
+        [np.nan * tp.isel({self.lead_time_name: [0]}), accumulation],
         self.lead_time_name,
     )
     return accumulation
