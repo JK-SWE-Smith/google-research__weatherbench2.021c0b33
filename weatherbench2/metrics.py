@@ -1811,8 +1811,6 @@ def _compute_rps_part(
 ) -> xr.Dataset:
   """Compute the contribution to RPS for a single threshold."""
   truth_ecdf = xr.where(truth < threshold, 1.0, 0.0)
-  forecast_ecdf = xr.where(forecast < threshold, 1.0, 0.0)
-  ensemble_forecast_ecdf = forecast_ecdf.mean(ensemble_dim, skipna=skipna)
   return (ensemble_forecast_ecdf - truth_ecdf) ** 2
 
 
