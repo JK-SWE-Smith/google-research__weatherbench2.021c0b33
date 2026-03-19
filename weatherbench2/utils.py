@@ -92,8 +92,7 @@ def compute_rolling_stat(
 ) -> xr.Dataset:
   """Compute rolling climatology."""
   window_size = len(window_weights)
-  half_window_size = window_size // 2  # For padding
-  # Stack years
+  half_window_size = window_size // 2
   stacked = xr.concat(
       [
           replace_time_with_doy(ds.sel(time=str(y)))
@@ -101,11 +100,8 @@ def compute_rolling_stat(
       ],
       dim='year',
   )
-  # Fill gap day (366) with values from previous day 365
   stacked = stacked.fillna(stacked.sel(dayofyear=365))
-  # Pad edges for perioding window
   stacked = stacked.pad(pad_width={'dayofyear': half_window_size}, mode='wrap')
-  # Weighted rolling mean
   stacked = stacked.rolling(dayofyear=window_size, center=True).construct(
       'window'
   )
@@ -117,9 +113,8 @@ def compute_rolling_stat(
     rolling_stat = stat_fn(
         stacked, weights=window_weights, dim=('window', 'year')
     )
-  # Remove edges
   rolling_stat = rolling_stat.isel(
-      dayofyear=slice(half_window_size, -half_window_size)
+      dayofyear=slice(half_window_size, -(half_window_size + 1))
   )
   return rolling_stat
 
