@@ -296,27 +296,30 @@ def random_like(dataset: xr.Dataset, seed: int = 0) -> xr.Dataset:
 
 
 class _WrappedDataset:
-  """Hashable wrapper for xarray.Datasets."""
+    """Hashable wrapper for xarray.Datasets."""
 
-  def __init__(self, value):
-    if not isinstance(value, xr.Dataset):
-      raise ValueError(f'_WrappedDataset cannot wrap type {type(value)}')
-    self.value = value
+    def __init__(self, value):
+        """TODO: Implement this function"""
+        self.value = value
 
-  def __eq__(self, other):
-    if not isinstance(other, _WrappedDataset):
-      return False
-    return self.value.equals(other.value)
+    def __eq__(self, other):
+        """TODO: Implement this function"""
+        if isinstance(other, _WrappedDataset):
+            return self.value.equals(other.value)
+        return False
 
-  def __hash__(self):
-    # Something that can be calculated quickly -- we won't have many collisions.
-    # Hash collisions just mean that that __eq__ needs to be checked.
-    # https://stackoverflow.com/questions/16589791/most-efficient-property-to-hash-for-numpy-array
-    return hash(
-        tuple(
-            (k, repr(v.data.ravel())) for k, v in self.value.data_vars.items()
-        )
-    )
+    def __hash__(self):
+        """TODO: Implement this function"""
+        # Convert dataset to dict and make it hashable
+        ds_dict = self.value.to_dict()
+        # Create a hashable structure from the dict
+        # We need to convert numpy arrays to tuples for hashing
+        hashable_data = []
+        for var_name, var_data in ds_dict['data_vars'].items():
+            hashable_data.append((var_name, tuple(var_data.flatten().tolist())))
+        for coord_name, coord_data in ds_dict['coords'].items():
+            hashable_data.append((coord_name, tuple(coord_data.flatten().tolist())))
+        return hash(tuple(hashable_data))
 
 
 def dataset_safe_lru_cache(maxsize=128):
