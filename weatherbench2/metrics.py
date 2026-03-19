@@ -943,29 +943,41 @@ class ThresholdMetric(Metric):
 
   thresholds: Sequence[thresholds.Threshold]
 
-  def _map_over_thresholds(
-      self,
-      calculate_score: t.Callable[
-          [xr.Dataset, xr.Dataset, xr.Dataset], xr.Dataset
-      ],
-      forecast: xr.Dataset,
-      truth: xr.Dataset,
-      region: t.Optional[Region],
-      skipna: bool,
-      spatial_agg: bool,
-  ) -> xr.Dataset:
+def _map_over_thresholds(
+    self,
+    calculate_score: t.Callable[
+        [xr.Dataset, xr.Dataset, xr.Dataset], xr.Dataset
+    ],
+    forecast: xr.Dataset,
+    truth: xr.Dataset,
+    region: t.Optional[Region],
+    skipna: bool,
+    spatial_agg: bool,
+) -> xr.Dataset:
     """Map a function over all thresholds."""
-    scores = []
+    results = []
     for threshold in self.thresholds:
-      threshold_ds = threshold.compute(truth)
+      # Convert threshold to dataset
+      threshold_ds = threshold.to_dataset()
+      # Calculate score for this threshold
       score = calculate_score(forecast, truth, threshold_ds)
-      if spatial_agg:
-        score = _spatial_average(score, region=region, skipna=skipna)
-      scores.append(score.expand_dims(dim={"quantile": [threshold.quantile]}))
-    threshold_method = type(self.thresholds[0]).__name__
-    return xr.concat(scores, dim="quantile").assign_attrs(
-        threshold_method=threshold_method
+      results.append(score)
+    
+    # Concatenate along quantile dimension
+    result = xr.concat(
+        results,
+        dim=xr.DataArray(
+            [t.quantile for t in self.thresholds],
+            dims=["quantile"],
+            name="quantile",
+        ),
     )
+    
+    # Apply spatial aggregation if requested
+    if spatial_agg:
+        result = _spatial_average(result, region=region, skipna=skipna)
+    
+    return result
 
 
 def _compute_gaussian_brier_score(
