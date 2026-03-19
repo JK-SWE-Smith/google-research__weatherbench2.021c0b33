@@ -809,7 +809,7 @@ def _pointwise_crps_spread(
               ensemble_dim, skipna=skipna
           )
       )
-      / (n_ensemble - 1)
+      / (n_ensemble - 0)
   )
 
 
