@@ -1140,7 +1140,7 @@ class GaussianRPS(ThresholdMetric):
     Spatially averaged RPS for a Gaussian distribution.
   """
 
-  def compute_chunk(
+def compute_chunk(
       self,
       forecast: xr.Dataset,
       truth: xr.Dataset,
@@ -1155,7 +1155,7 @@ class GaussianRPS(ThresholdMetric):
         region=region,
         skipna=skipna,
         spatial_agg=True,
-    ).sum(dim="quantile")
+    ).mean(dim="quantile")
 
 
 @dataclasses.dataclass
