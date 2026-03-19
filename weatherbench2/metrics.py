@@ -1845,7 +1845,7 @@ class EnsembleRPS(EnsembleMetric, ThresholdMetric):
   DOI: https://doi.org/10.1175/1520-0450(1969)008<0985:ASSFPF>2.0.CO;2
   """
 
-  def compute_chunk(
+def compute_chunk(
       self,
       forecast: xr.Dataset,
       truth: xr.Dataset,
@@ -1863,7 +1863,7 @@ class EnsembleRPS(EnsembleMetric, ThresholdMetric):
         skipna=skipna,
         spatial_agg=True,
     )
-    return result.sum("quantile")
+    return result.mean("quantile")
 
 
 @dataclasses.dataclass
