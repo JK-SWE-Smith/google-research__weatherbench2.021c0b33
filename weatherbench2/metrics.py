@@ -1959,34 +1959,6 @@ class RankHistogram(EnsembleMetric):
     else:
       return ranks // reduction_factor
 
-  def _perturb_by_min_ensemble_diff(self, da: xr.DataArray) -> xr.DataArray:
-    """Perturbs da values by the minimum diff along ensemble_dim / 2."""
-    if da.sizes[self.ensemble_dim] < 2:
-      # The purpose of the perturbation is to break ties. No ties if only 1.
-      return da
-    idx = da.dims.index(self.ensemble_dim)
-    diffs = np.diff(np.sort(da, axis=idx), axis=idx)
-
-    # diff = 0 is a problem. We don't want to perturb by 0, since that does
-    # nothing. We want to perturb by the smallest diff that is > 0.
-    diffs_zero_replaced_by_inf = np.where(
-        diffs == 0,
-        np.inf,
-        diffs,
-    )
-    min_diff = diffs_zero_replaced_by_inf.min(axis=idx, keepdims=True)
-    perturbation_size = np.where(
-        # If all diffs were zero, then the minimum will be Inf, and in this case
-        # perturb by 1.
-        min_diff < np.inf,
-        min_diff / 2,
-        1,
-    )
-    perturbation = np.random.default_rng(self._seed).uniform(
-        size=da.shape, low=-perturbation_size / 2, high=perturbation_size / 2
-    )
-    return da + perturbation
-
   def compute_chunk(
       self,
       forecast: xr.Dataset,
