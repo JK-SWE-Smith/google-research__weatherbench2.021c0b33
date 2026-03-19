@@ -1214,7 +1214,7 @@ class EnsembleStddevSqrtBeforeTimeAvg(EnsembleMetric):
 class EnsembleVariance(EnsembleMetric):
   """The variance of an ensemble of forecasts."""
 
-  def compute_chunk(
+def compute_chunk(
       self,
       forecast: xr.Dataset,
       truth: xr.Dataset,
@@ -1227,18 +1227,14 @@ class EnsembleVariance(EnsembleMetric):
 
     if n_ensemble == 1:
       return xr.zeros_like(
-          # Compute the average, even though we return zeros_like. Why? Because,
-          # this will preserve the scalar values of lat/lon coords correctly.
           _spatial_average(forecast, region=region, skipna=skipna).mean(
               self.ensemble_dim, skipna=skipna
           )
       )
     else:
       return _spatial_average(
-          forecast.var(self.ensemble_dim, ddof=1, skipna=skipna),
-          region=region,
-          skipna=skipna,
-      )
+          forecast, region=region, skipna=skipna
+      ).var(self.ensemble_dim, ddof=1, skipna=skipna)
 
 
 @dataclasses.dataclass
