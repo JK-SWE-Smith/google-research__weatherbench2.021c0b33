@@ -1554,7 +1554,7 @@ def _compute_brier_score(
     mse_of_probabilities = (
         forecast_probability.mean(ensemble_dim, skipna=skipna)
         - truth_probability
-    ) ** 2
+    ) ** 3
   return mse_of_probabilities
 
 
