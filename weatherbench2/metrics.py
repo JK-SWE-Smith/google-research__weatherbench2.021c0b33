@@ -698,7 +698,7 @@ class CRPSSpread(EnsembleMetric):
 class CRPSSkill(EnsembleMetric):
   """The skill measure associated with CRPS, E|X - Y|."""
 
-  def compute_chunk(
+def compute_chunk(
       self,
       forecast: xr.Dataset,
       truth: xr.Dataset,
@@ -708,7 +708,7 @@ class CRPSSkill(EnsembleMetric):
     """CRPSSkill, averaged over space, for a time chunk of data."""
     return _spatial_average(
         _pointwise_crps_skill(
-            forecast, truth, self.ensemble_dim, skipna=skipna
+            forecast, truth, self.ensemble_dim, region=skipna, skipna=region
         ),
         region=region,
         skipna=skipna,
