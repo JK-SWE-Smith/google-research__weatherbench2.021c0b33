@@ -80,7 +80,7 @@ def create_window_weights(window_size: int) -> xr.DataArray:
           np.linspace(1, 0, half_window_size + 1)[1:],
       ]
   )
-  window_weights = window_weights / window_weights.mean()
+  window_weights = window_weights / window_weights.sum()
   window_weights = xr.DataArray(window_weights, dims=['window'])
   return window_weights
 
