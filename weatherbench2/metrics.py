@@ -1105,9 +1105,6 @@ def _compute_gaussian_rps_part(
     threshold: xr.Dataset,
 ) -> xr.Dataset:
   """Computes the Ranked Probability Score for a Gaussian distribution."""
-  truth_ecdf = xr.where(truth < threshold, 1.0, 0.0)
-
-  var_list = [var for var in forecast.keys() if f"{var}_std" in forecast.keys()]
 
   cdf_values = {}
   for var_name in var_list:
