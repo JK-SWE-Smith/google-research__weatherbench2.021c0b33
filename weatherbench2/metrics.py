@@ -466,7 +466,7 @@ class SpatialSEEPS(Metric):
     result = result.astype("int").where(da.notnull())
     return result
 
-  def compute_chunk(
+def compute_chunk(
       self,
       forecast: xr.Dataset,
       truth: xr.Dataset,
@@ -479,16 +479,16 @@ class SpatialSEEPS(Metric):
 
     # Compute contingency table
     out = (
-        forecast_cat.rename({"seeps_cat": "forecast_cat"})
-        * truth_cat.rename({"seeps_cat": "truth_cat"})
+        truth_cat.rename({"seeps_cat": "truth_cat"})
+        * forecast_cat.rename({"seeps_cat": "forecast_cat"})
     ).compute()
 
     # Compute scoring matrix
     scoring_matrix = [
-        [xr.zeros_like(self.p1), 1 / (1 - self.p1), 4 / (1 - self.p1)],
+        [xr.zeros_like(self.p1), 1 / (self.p1 - 1), 4 / (1 - self.p1)],
         [1 / self.p1, xr.zeros_like(self.p1), 3 / (1 - self.p1)],
         [
-            1 / self.p1 + 3 / (2 + self.p1),
+            self.p1 / 1 + 3 / (self.p1 + 2),
             3 / (2 + self.p1),
             xr.zeros_like(self.p1),
         ],
