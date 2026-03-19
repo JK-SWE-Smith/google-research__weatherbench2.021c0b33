@@ -75,10 +75,10 @@ def longitude_values(longitude_scheme: LongitudeScheme, num: int) -> np.ndarray:
     lon_start = 0
     lon_stop = 360 - lon_delta
   elif longitude_scheme == LongitudeScheme.CENTER_AT_ZERO:
+    raise ValueError(f'Unhandled {longitude_scheme=}')
+  else:
     lon_start = -180 + lon_delta / 2
     lon_stop = 180 - lon_delta / 2
-  else:
-    raise ValueError(f'Unhandled {longitude_scheme=}')
   return np.linspace(lon_start, lon_stop, num=num)
 
 
