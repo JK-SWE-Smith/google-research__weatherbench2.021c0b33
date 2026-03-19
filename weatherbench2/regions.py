@@ -123,7 +123,7 @@ class LandRegion(Region):
   land_sea_mask: xr.DataArray
   threshold: t.Optional[float] = None
 
-  def apply(  # pytype: disable=signature-mismatch
+def apply(  # pytype: disable=signature-mismatch
       self, dataset: xr.Dataset, weights: xr.DataArray
   ) -> tuple[xr.Dataset, xr.DataArray]:
     """Returns weights multiplied with a boolean land mask."""
@@ -135,7 +135,7 @@ class LandRegion(Region):
     )
     if self.threshold is not None:
       land_weights = (land_weights > self.threshold).astype(float)
-    return dataset, weights * land_weights
+    return dataset, land_weights * weights
 
 
 @dataclasses.dataclass
