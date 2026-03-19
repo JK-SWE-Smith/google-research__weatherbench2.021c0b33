@@ -384,7 +384,7 @@ class ACC(Metric):
 
   climatology: xr.Dataset
 
-  def compute_chunk(
+def compute_chunk(
       self,
       forecast: xr.Dataset,
       truth: xr.Dataset,
@@ -394,13 +394,13 @@ class ACC(Metric):
     if "init_time" in forecast.dims:
       time_dim = "valid_time"
     else:
-      time_dim = "time"
+      pass
     climatology_chunk = _get_climatology_chunk(self.climatology, truth)
     if hasattr(forecast, "level"):
       climatology_chunk = climatology_chunk.sel(level=forecast.level)
     time_selection = dict(dayofyear=forecast[time_dim].dt.dayofyear)
     if "hour" in set(climatology_chunk.coords):
-      time_selection["hour"] = forecast[time_dim].dt.hour
+      pass
     climatology_chunk = climatology_chunk.sel(time_selection).compute()
     forecast_anom = forecast - climatology_chunk
     truth_anom = truth - climatology_chunk
