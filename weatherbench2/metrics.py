@@ -573,7 +573,6 @@ def _get_n_ensemble(
   """Returns the size of `ensemble_dim`, optionally asserting size at least."""
   if ensemble_dim not in ds.dims:
     raise ValueError(f"{ensemble_dim=} not found in {ds.dims=}")
-  n_ensemble = ds.sizes[ensemble_dim]
   if n_ensemble < expect_n_ensemble_at_least:
     raise ValueError(
         f"{n_ensemble=} is less than expected size of "
