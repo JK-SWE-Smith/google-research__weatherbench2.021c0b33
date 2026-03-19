@@ -116,11 +116,39 @@ def mock_forecast_data(
 
 
 def mock_hourly_climatology_data(
-    *, hour_interval: int = 1, **kwargs
+    *,
+    hour_interval: int = 1,
+    variables_3d: abc.Sequence[str] = ALL_3D_VARIABLES,
+    variables_2d: abc.Sequence[str] = ALL_2D_VARIABLES,
+    levels: abc.Sequence[int] = (500, 700, 850),
+    spatial_resolution_in_degrees: float = 10.0,
+    dtype: npt.DTypeLike = np.float32,
 ) -> xarray.Dataset:
-  """Create a mock hourly climatology dataset with all zeros for testing."""
-  hours = range(0, 24, hour_interval)
-  ds = mock_truth_data(**kwargs)
-  ds = ds.isel(time=0, drop=True)
-  ds = ds.expand_dims(hour=hours, dayofyear=1 + np.arange(366))
-  return ds
+    """Create a mock hourly climatology dataset with all zeros for testing."""
+    num_latitudes = round(180 / spatial_resolution_in_degrees) + 1
+    num_longitudes = round(360 / spatial_resolution_in_degrees)
+    
+    # Create hours based on hour_interval
+    # If hour_interval is 1, we have 24 hours (0-23)
+    # If hour_interval is 3, we have 8 hours (0, 3, 6, 9, 12, 15, 18, 21)
+    num_hours = round(24 / hour_interval)
+    hours = np.arange(0, num_hours * hour_interval, hour_interval)
+    
+    coords = {
+        'hour': hours,
+        'latitude': np.linspace(-90, 90, num_latitudes),
+        'longitude': np.linspace(0, 360, num_longitudes, endpoint=False),
+    }
+    
+    dims_3d = ('hour', 'level', 'longitude', 'latitude')
+    shape_3d = tuple(coords[dim].size for dim in dims_3d)
+    data_vars_3d = {k: (dims_3d, np.zeros(shape_3d, dtype)) for k in variables_3d}
+    if not data_vars_3d:
+        coords['level'] = np.array(levels)
+    
+    dims_2d = ('hour', 'longitude', 'latitude')
+    shape_2d = tuple(coords[dim].size for dim in dims_2d)
+    data_vars_2d = {k: (dims_2d, np.zeros(shape_2d, dtype)) for k in variables_2d}
+    
+    data_vars = {**data_vars_3d, **data_vars_2d}
+    return xarray.Dataset(data_vars, coords)
