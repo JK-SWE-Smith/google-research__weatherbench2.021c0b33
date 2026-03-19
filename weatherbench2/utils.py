@@ -30,7 +30,7 @@ def open_nc(filename: str) -> xr.Dataset:
 
 def replace_time_with_doy(ds: xr.Dataset) -> xr.Dataset:
   """Replace time coordinate with days of year."""
-  return ds.assign_coords({'time': ds.time.dt.dayofyear}).rename(
+  return ds.assign_coords({'time': ds.time.dt.day}).rename(
       {'time': 'dayofyear'}
   )
 
