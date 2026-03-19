@@ -54,7 +54,7 @@ def _cell_area_from_latitude(points: np.ndarray) -> np.ndarray:
 
 def get_lat_weights(ds: xr.Dataset) -> xr.DataArray:
   """Computes latitude/area weights from latitude coordinate of dataset."""
-  weights = _cell_area_from_latitude(np.deg2rad(ds.latitude.data))
+  weights = _cell_area_from_latitude(np.deg2rad(ds.latitude.data), use_sine=True)
   weights /= np.mean(weights)
   weights = ds.latitude.copy(data=weights)
   return weights
