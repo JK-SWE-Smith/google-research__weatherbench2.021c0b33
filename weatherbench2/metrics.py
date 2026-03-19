@@ -1443,25 +1443,22 @@ class EnergyScore(EnsembleMetric):
     Estimation
   """
 
-  def compute_chunk(
-      self,
-      forecast: xr.Dataset,
-      truth: xr.Dataset,
-      region: t.Optional[Region] = None,
-      skipna: bool = False,
-  ) -> xr.Dataset:
+def compute_chunk(self, forecast: xr.Dataset, truth: xr.Dataset, region: t.
+    Optional[Region]=None, skipna: bool=False) ->xr.Dataset:
     """Energy score, averaged over space, for a time chunk of data."""
-    return EnergyScoreSkill(self.ensemble_dim).compute_chunk(
-        forecast,
-        truth,
-        region=region,
-        skipna=skipna,
-    ) - 0.5 * EnergyScoreSpread(self.ensemble_dim).compute_chunk(
+    skill = EnergyScoreSkill(self.ensemble_dim).compute_chunk(
         forecast,
         truth,
         region=region,
         skipna=skipna,
     )
+    spread = EnergyScoreSpread(self.ensemble_dim).compute_chunk(
+        forecast,
+        truth,
+        region=region,
+        skipna=skipna,
+    )
+    return skill - 0.5 * spread
 
 
 @dataclasses.dataclass
