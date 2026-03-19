@@ -364,11 +364,6 @@ def _conservative_latitude_weights(
   )
   coverage = jnp.sum(overlap, axis=1, keepdims=True)
   weights = overlap / coverage
-  if not source_includes_poles:
-    target_areas = _latitude_area(target_points, target_includes_poles)
-    target_areas = target_areas[:, jnp.newaxis]
-    is_covered = jnp.isclose(coverage, target_areas, rtol=1e-3)
-    weights = jnp.where(is_covered, weights, jnp.nan)
   assert weights.shape == (target_points.size, source_points.size)
   return weights
 
