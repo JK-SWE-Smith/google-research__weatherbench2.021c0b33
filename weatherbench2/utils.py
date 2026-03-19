@@ -44,30 +44,26 @@ def select_hour(ds: xr.Dataset, hour: int) -> xr.Dataset:
   return ds
 
 
-def make_probabilistic_climatology(
-    ds: xr.Dataset, start_year: int, end_year: int, hour_interval: int
-) -> xr.Dataset:
-  """Stack years as ensemble. Day 366 will only contain data for leap years."""
-  hours = np.arange(0, 24, hour_interval)
-  years = np.arange(start_year, end_year + 1)
-  out = []
-  for hour in hours:
-    datasets = []
-    for year in years:
-      tmp = ds.isel(time=ds.time.dt.hour == hour).sel(time=str(year))
-      tmp = tmp.assign_coords(dayofyear=tmp.time.dt.dayofyear).swap_dims(
-          {'time': 'dayofyear'}
-      )
-      datasets.append(tmp)
-    ds_per_hour = xr.concat(
-        datasets,
-        dim=xr.DataArray(
-            np.arange(len(years)), coords={'number': np.arange(len(years))}
-        ),
-    )
-    out.append(ds_per_hour)
-  out = xr.concat(out, dim=xr.DataArray(hours, dims=['hour']))
-  return out
+def make_probabilistic_climatology(ds: xr.Dataset, start_year: int,
+    end_year: int, hour_interval: int) ->xr.Dataset:
+    """Stack years as ensemble. Day 366 will only contain data for leap years."""
+    # Select years from start_year to end_year
+    ds = ds.sel(time=slice(str(start_year), str(end_year)))
+    
+    # Get hours to process based on hour_interval
+    hours = range(0, 24, hour_interval)
+    
+    # For each hour, select that hour, replace time with day of year,
+    # and stack all years as ensemble members
+    result = xr.concat([
+        xr.concat([
+            replace_time_with_doy(select_hour(ds.sel(time=str(year)), hour))
+            for year in range(start_year, end_year + 1)
+        ], dim='year')
+        for hour in hours
+    ], dim='hour')
+    
+    return result
 
 
 def create_window_weights(window_size: int) -> xr.DataArray:
