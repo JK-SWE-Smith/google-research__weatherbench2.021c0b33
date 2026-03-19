@@ -1987,59 +1987,68 @@ class RankHistogram(EnsembleMetric):
     )
     return da + perturbation
 
-  def compute_chunk(
-      self,
-      forecast: xr.Dataset,
-      truth: xr.Dataset,
-      region: t.Optional[Region] = None,
-      skipna: bool = False,
-  ) -> xr.Dataset:
+def compute_chunk(self, forecast: xr.Dataset, truth: xr.Dataset, region: t.
+    Optional[Region]=None, skipna: bool=False) ->xr.Dataset:
     """Computes one-hot encoding of rank on a chunk of forecast/truth."""
-
-    if skipna and (
-        any(truth[v].isnull().any() for v in truth)
-        or any(forecast[v].isnull().any() for v in forecast)
-    ):
-      logging.warning(
-          "NaN values detected in truth or forecast. skipna=True but it will be"
-          " ignored."
-      )
-    # Create a fake ensemble member for truth. This is for concatenation.
-    truth_realization = forecast[self.ensemble_dim].data.min() - 1
-    truth = truth.assign_coords({self.ensemble_dim: truth_realization})
-    # Forecast typically already has an ensemble coord...but sometimes it will
-    # have an ensemble *dim* but not a coord, and this will mess up xr.concat.
-    forecast = forecast.assign_coords(
-        {self.ensemble_dim: forecast[self.ensemble_dim]}
-    )
-    combined = xr.concat([truth, forecast], dim=self.ensemble_dim)
-    if self._break_ties_randomly:
-      # It is not enough to just perturb forecast. Consider e.g. the case when
-      # forecast = [0, 0, 0, 0, 0], every time, and so is truth. Then, if we
-      # only perturb the forecast, truth will end up in the center bin more than
-      # the others.
-      combined = combined.map(
-          self._perturb_by_min_ensemble_diff, keep_attrs=True
-      )
-
-    def array_rank_one_hot(da: xr.DataArray) -> xr.DataArray:
-      ensemble_size = forecast.sizes[self.ensemble_dim]
-      num_bins = self._num_bins_actual(ensemble_size)
-      # order has the same dims as da, which is
-      #   concat([truth, forecast], ensemble_dim)
-      order = da.argsort(axis=da.dims.index(self.ensemble_dim))
-      # Since we *prepended* truth to forecast, argmin will give the location of
-      # truth in the results of argsort. Therefore, ranks is the positional
-      # order of the truth realization.
-      # ranks has the same dims as forecast, with ensemble_dim dropped.
-      ranks = order.argmin(self.ensemble_dim)
-      ranks = self._bin_ranks(ensemble_size, ranks)
-      return ranks.expand_dims(bins=np.arange(num_bins), axis=-1).copy(
-          # data will have shape ranks.shape + [num_bins].
-          data=np.eye(num_bins)[ranks],
-      )
-
-    return combined.map(array_rank_one_hot, keep_attrs=False)
+    # Get ensemble size
+    n_ensemble = _get_n_ensemble(forecast, self.ensemble_dim)
+    
+    # Compute the number of bins
+    n_bins = self._num_bins_actual(n_ensemble)
+    
+    # Initialize result dictionary
+    result_data = {}
+    
+    # Process each variable in the forecast
+    for var in forecast.data_vars:
+        if var not in truth.data_vars:
+            continue
+            
+        # Get forecast and truth for this variable
+        fcst_var = forecast[var]
+        truth_var = truth[var]
+        
+        # Handle ties by perturbing if needed
+        if self._break_ties_randomly:
+            fcst_var = self._perturb_by_min_ensemble_diff(fcst_var)
+        
+        # Compute rank: count of ensemble members less than truth
+        # This gives rank in range [0, n_ensemble]
+        rank = (fcst_var < truth_var).sum(self.ensemble_dim, skipna=skipna)
+        
+        # Handle NaN in truth: NaN is treated as larger than any other
+        # So NaN gets the highest rank (n_ensemble)
+        rank = rank.where(truth_var.notnull(), n_ensemble)
+        
+        # Convert to one-hot encoding
+        # Create bin indices [0, 1, ..., n_bins-1]
+        bin_indices = np.arange(n_bins)
+        
+        # Apply binning if needed
+        if self.num_bins is not None:
+            rank = self._bin_ranks(n_ensemble, rank)
+        
+        # Create one-hot encoding
+        # rank has shape (other_dims...), we need (other_dims..., n_bins)
+        one_hot = xr.zeros_like(rank, dtype=np.float64).rename({rank.dims[0] if rank.dims else 'dim': 'bins'}) if not rank.dims else xr.zeros_like(rank, dtype=np.float64).assign_coords(bins=np.arange(n_bins))
+        
+        # Actually, let me redo this more carefully
+        # We need to create a new dataset with 'bins' dimension
+        
+        # For each bin, create a boolean mask
+        one_hot_list = []
+        for b in range(n_bins):
+            # Create mask where rank equals this bin
+            is_rank = (rank == b)
+            one_hot_list.append(is_rank)
+        
+        # Concatenate along bins dimension
+        one_hot = xr.concat(one_hot_list, dim='bins')
+        one_hot = one_hot.assign_coords(bins=np.arange(n_bins))
+        
+        result_data[var] = one_hot
+    
+    return xr.Dataset(result_data)
 
 
 def central_reliability(hist: xr.Dataset) -> xr.Dataset:
