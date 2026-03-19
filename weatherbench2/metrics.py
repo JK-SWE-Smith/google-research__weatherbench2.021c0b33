@@ -2077,19 +2077,14 @@ def central_reliability(hist: xr.Dataset) -> xr.Dataset:
   if n_bins < 3:
     raise ValueError(f"Too few bins. {n_bins=} but should be >= 3")
 
-  # To efficiently compute the reliability, we use cumsum, rather than directly
-  # following the docstring.
-  left_hist = hist.sel(bins=slice(None, n_bins // 2 - 1))
+  left_hist = hist.sel(bins=slice(None, n_bins // 2))
   right_hist = hist.sel(bins=slice(n_bins // 2 + n_bins % 2, None))
   linear_bins = left_hist.bins.data
   probs = (
       (
-          # Must reverse left_hist, so that we are doing a cumsum from the
-          # inside out.
           left_hist.reindex(bins=left_hist.bins[::-1]).assign_coords(
               bins=linear_bins
           )
-          # Must assign right_hist with bins [0, 1, ...]
           + right_hist.assign_coords(bins=linear_bins)
       )
       .cumsum("bins")
@@ -2099,8 +2094,6 @@ def central_reliability(hist: xr.Dataset) -> xr.Dataset:
   desired_prob_unnormalized = np.ones((len(probs.prob_index),))
 
   if n_bins % 2:
-    # If odd bins, there is a midpoint probability that doesn't get lumped into
-    # the cumsum.
     probs = probs.assign_coords(prob_index=linear_bins + 1)
     center_prob = hist.sel(bins=n_bins // 2, drop=True)
     probs = xr.concat(
@@ -2108,18 +2101,15 @@ def central_reliability(hist: xr.Dataset) -> xr.Dataset:
         dim="prob_index",
     )
     desired_prob_unnormalized = np.concatenate(
-        # The midpoint probability is made from 1 bin, whereas the others are
-        # from two.
         ([0.5], desired_prob_unnormalized)
     )
   else:
-    # Ensure the dim is also a coord.
     probs = probs.assign_coords(prob_index=probs.prob_index)
 
   desired_prob_unnormalized = np.cumsum(desired_prob_unnormalized)
   probs = probs.assign_coords(
       desired_prob=(
-          "prob_index",  # Corresponding dimension.
+          "prob_index",
           desired_prob_unnormalized / desired_prob_unnormalized[-1],
       )
   )
