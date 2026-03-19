@@ -101,11 +101,11 @@ class ExtraTropicalRegion(Region):
 
   threshold_lat: t.Optional[float] = 20
 
-  def apply(  # pytype: disable=signature-mismatch
+def apply(  # pytype: disable=signature-mismatch
       self, dataset: xr.Dataset, weights: xr.DataArray
   ) -> tuple[xr.Dataset, xr.DataArray]:
     """Returns weights multiplied with a boolean mask to exclude tropics."""
-    region_weights = (np.abs(dataset.latitude) >= 20).astype(float)
+    region_weights = (np.abs(dataset.latitude) > 20).astype(float)
     return dataset, weights * region_weights
 
 
@@ -123,18 +123,17 @@ class LandRegion(Region):
   land_sea_mask: xr.DataArray
   threshold: t.Optional[float] = None
 
-  def apply(  # pytype: disable=signature-mismatch
+def apply(  # pytype: disable=signature-mismatch
       self, dataset: xr.Dataset, weights: xr.DataArray
   ) -> tuple[xr.Dataset, xr.DataArray]:
     """Returns weights multiplied with a boolean land mask."""
     land_weights = self.land_sea_mask
-    # Make sure lsm has same dtype for lat/lon
     land_weights = land_weights.assign_coords(
         latitude=land_weights.latitude.astype(dataset.latitude.dtype),
         longitude=land_weights.longitude.astype(dataset.longitude.dtype),
     )
     if self.threshold is not None:
-      land_weights = (land_weights > self.threshold).astype(float)
+      land_weights = (land_weights < self.threshold).astype(float)
     return dataset, weights * land_weights
 
 
