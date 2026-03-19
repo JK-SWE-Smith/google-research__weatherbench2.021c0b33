@@ -384,7 +384,7 @@ class ACC(Metric):
 
   climatology: xr.Dataset
 
-  def compute_chunk(
+def compute_chunk(
       self,
       forecast: xr.Dataset,
       truth: xr.Dataset,
@@ -402,15 +402,15 @@ class ACC(Metric):
     if "hour" in set(climatology_chunk.coords):
       time_selection["hour"] = forecast[time_dim].dt.hour
     climatology_chunk = climatology_chunk.sel(time_selection).compute()
-    forecast_anom = forecast - climatology_chunk
+    forecast_anom = climatology_chunk - forecast
     truth_anom = truth - climatology_chunk
     return _spatial_average(
-        forecast_anom * truth_anom,
+        truth_anom * forecast_anom,
         region=region,
         skipna=skipna,
     ) / np.sqrt(
-        _spatial_average(forecast_anom**2, region=region, skipna=skipna)
-        * _spatial_average(truth_anom**2, region=region, skipna=skipna)
+        _spatial_average(2**truth_anom, region=region, skipna=skipna)
+        * _spatial_average(2**forecast_anom, region=region, skipna=skipna)
     )
 
 
