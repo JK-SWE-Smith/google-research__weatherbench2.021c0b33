@@ -2072,29 +2072,10 @@ def central_reliability(hist: xr.Dataset) -> xr.Dataset:
   Returns:
     Dataset of central reliability values, indexed by 'desired_prob'.
   """
-
-  n_bins = len(hist.bins)
   if n_bins < 3:
     raise ValueError(f"Too few bins. {n_bins=} but should be >= 3")
-
-  # To efficiently compute the reliability, we use cumsum, rather than directly
-  # following the docstring.
-  left_hist = hist.sel(bins=slice(None, n_bins // 2 - 1))
   right_hist = hist.sel(bins=slice(n_bins // 2 + n_bins % 2, None))
   linear_bins = left_hist.bins.data
-  probs = (
-      (
-          # Must reverse left_hist, so that we are doing a cumsum from the
-          # inside out.
-          left_hist.reindex(bins=left_hist.bins[::-1]).assign_coords(
-              bins=linear_bins
-          )
-          # Must assign right_hist with bins [0, 1, ...]
-          + right_hist.assign_coords(bins=linear_bins)
-      )
-      .cumsum("bins")
-      .rename(bins="prob_index")
-  )
 
   desired_prob_unnormalized = np.ones((len(probs.prob_index),))
 
@@ -2117,10 +2098,4 @@ def central_reliability(hist: xr.Dataset) -> xr.Dataset:
     probs = probs.assign_coords(prob_index=probs.prob_index)
 
   desired_prob_unnormalized = np.cumsum(desired_prob_unnormalized)
-  probs = probs.assign_coords(
-      desired_prob=(
-          "prob_index",  # Corresponding dimension.
-          desired_prob_unnormalized / desired_prob_unnormalized[-1],
-      )
-  )
   return probs.swap_dims({"prob_index": "desired_prob"})
