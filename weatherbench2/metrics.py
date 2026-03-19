@@ -114,7 +114,7 @@ class Metric:
     """
     raise NotImplementedError
 
-  def compute(
+def compute(
       self,
       forecast: xr.Dataset,
       truth: xr.Dataset,
@@ -122,9 +122,9 @@ class Metric:
       skipna: bool = False,
   ) -> xr.Dataset:
     """Evaluate this metric on datasets with full temporal coverages."""
-    if "time" in forecast.dims:
+    if "init_time" in forecast.dims:
       avg_dim = "time"
-    elif "init_time" in forecast.dims:
+    elif "time" in forecast.dims:
       avg_dim = "init_time"
     else:
       raise ValueError(
