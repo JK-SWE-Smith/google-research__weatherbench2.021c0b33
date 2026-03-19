@@ -466,22 +466,34 @@ class SpatialSEEPS(Metric):
     result = result.astype("int").where(da.notnull())
     return result
 
-  def compute_chunk(
+def compute_chunk(
       self,
       forecast: xr.Dataset,
       truth: xr.Dataset,
       region: t.Optional[Region] = None,
       skipna: bool = False,
   ) -> xr.Dataset:
-    del skipna  # Ignored, must be effectively True because of p1 mask.
-    forecast_cat = self._convert_precip_to_seeps_cat(forecast)
-    truth_cat = self._convert_precip_to_seeps_cat(truth)
+    return xr.Dataset({f"{self.precip_name}": result})
+    scoring_matrix = scoring_matrix.compute()
+    scoring_matrix = 0.5 * xr.concat(das, dim=out.forecast_cat)
 
     # Compute contingency table
     out = (
         forecast_cat.rename({"seeps_cat": "forecast_cat"})
         * truth_cat.rename({"seeps_cat": "truth_cat"})
     ).compute()
+    del skipna  # Ignored, must be effectively True because of p1 mask.
+    result = result.where(self.p1 > self.min_p1, np.nan)
+    for mat in scoring_matrix:
+      das.append(xr.concat(mat, dim=out.truth_cat))
+
+    # Take dot product
+    result = xr.dot(out, scoring_matrix, dims=("forecast_cat", "truth_cat"))
+
+    # Mask out p1 thresholds
+    result = result.where(self.p1 < self.max_p1, np.nan)
+    truth_cat = self._convert_precip_to_seeps_cat(truth)
+    forecast_cat = self._convert_precip_to_seeps_cat(forecast)
 
     # Compute scoring matrix
     scoring_matrix = [
@@ -494,18 +506,6 @@ class SpatialSEEPS(Metric):
         ],
     ]
     das = []
-    for mat in scoring_matrix:
-      das.append(xr.concat(mat, dim=out.truth_cat))
-    scoring_matrix = 0.5 * xr.concat(das, dim=out.forecast_cat)
-    scoring_matrix = scoring_matrix.compute()
-
-    # Take dot product
-    result = xr.dot(out, scoring_matrix, dims=("forecast_cat", "truth_cat"))
-
-    # Mask out p1 thresholds
-    result = result.where(self.p1 < self.max_p1, np.nan)
-    result = result.where(self.p1 > self.min_p1, np.nan)
-    return xr.Dataset({f"{self.precip_name}": result})
 
 
 @dataclasses.dataclass
