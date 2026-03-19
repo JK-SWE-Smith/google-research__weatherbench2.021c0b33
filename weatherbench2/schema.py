@@ -94,25 +94,87 @@ def mock_truth_data(
   return xarray.Dataset(data_vars, coords)
 
 
-def mock_forecast_data(
-    *,
-    lead_start: str = '0 day',
-    lead_stop: str = '10 day',
-    lead_resolution: str = '1 day',
-    ensemble_size: Optional[int] = None,
-    **kwargs,
-):
-  """Create a mock forecast dataset with all zeros for testing."""
-  lead_time = pd.timedelta_range(
-      pd.Timedelta(lead_start),
-      pd.Timedelta(lead_stop),
-      freq=pd.Timedelta(lead_resolution),
-  )
-  ds = mock_truth_data(**kwargs)
-  ds = ds.expand_dims(prediction_timedelta=lead_time)
-  if ensemble_size is not None:
-    ds = ds.expand_dims(realization=ensemble_size)
-  return ds
+def mock_forecast_data(*, lead_start: str='0 day', lead_stop: str='10 day',
+    lead_resolution: str='1 day', ensemble_size: Optional[int]=None, **kwargs):
+    """Create a mock forecast dataset with all zeros for testing."""
+    # Create lead time coordinates
+    lead_time_coords = pd.timedelta_range(
+        start=lead_start, end=lead_stop, freq=lead_resolution, inclusive='left'
+    )
+    
+    # Get parameters from kwargs that mock_truth_data uses
+    spatial_resolution_in_degrees = kwargs.get('spatial_resolution_in_degrees', 10.0)
+    time_start = kwargs.get('time_start', '2020-01-01')
+    time_stop = kwargs.get('time_stop', '2021-01-01')
+    time_resolution = kwargs.get('time_resolution', '1 day')
+    dtype = kwargs.get('dtype', np.float32)
+    variables_3d = kwargs.get('variables_3d', ALL_3D_VARIABLES)
+    variables_2d = kwargs.get('variables_2d', ALL_2D_VARIABLES)
+    levels = kwargs.get('levels', (500, 700, 850))
+    
+    # Create spatial coordinates
+    num_latitudes = round(180 / spatial_resolution_in_degrees) + 1
+    num_longitudes = round(360 / spatial_resolution_in_degrees)
+    
+    # Create init time coordinates (similar to truth data time)
+    freq = pd.Timedelta(time_resolution)
+    init_time_coords = pd.date_range(time_start, time_stop, freq=freq, inclusive='left')
+    
+    # Build coordinates dict
+    coords = {
+        'time': init_time_coords,  # This will be renamed to init_time by apply_time_conventions
+        'prediction_timedelta': lead_time_coords,
+        'latitude': np.linspace(-90, 90, num_latitudes),
+        'longitude': np.linspace(0, 360, num_longitudes, endpoint=False),
+        'level': np.array(levels),
+    }
+    
+    # Determine dimensions based on whether we have ensemble
+    if ensemble_size is not None:
+        dims_3d = ('time', 'prediction_timedelta', 'level', 'longitude', 'latitude', 'ensemble')
+        dims_2d = ('time', 'prediction_timedelta', 'longitude', 'latitude', 'ensemble')
+        shape_3d = (
+            coords['time'].size,
+            coords['prediction_timedelta'].size,
+            coords['level'].size,
+            coords['longitude'].size,
+            coords['latitude'].size,
+            ensemble_size
+        )
+        shape_2d = (
+            coords['time'].size,
+            coords['prediction_timedelta'].size,
+            coords['longitude'].size,
+            coords['latitude'].size,
+            ensemble_size
+        )
+        coords['ensemble'] = np.arange(ensemble_size)
+    else:
+        dims_3d = ('time', 'prediction_timedelta', 'level', 'longitude', 'latitude')
+        dims_2d = ('time', 'prediction_timedelta', 'longitude', 'latitude')
+        shape_3d = (
+            coords['time'].size,
+            coords['prediction_timedelta'].size,
+            coords['level'].size,
+            coords['longitude'].size,
+            coords['latitude'].size
+        )
+        shape_2d = (
+            coords['time'].size,
+            coords['prediction_timedelta'].size,
+            coords['longitude'].size,
+            coords['latitude'].size
+        )
+    
+    # Create data variables
+    data_vars_3d = {k: (dims_3d, np.zeros(shape_3d, dtype)) for k in variables_3d}
+    if not data_vars_3d:
+        del coords['level']
+    
+    data_vars_2d = {k: (dims_2d, np.zeros(shape_2d, dtype)) for k in variables_2d}
+    
+    data_vars = {**data_vars_3d, **data_vars_2d}
+    return xarray.Dataset(data_vars, coords)
 
 
 def mock_hourly_climatology_data(
