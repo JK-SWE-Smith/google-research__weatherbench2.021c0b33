@@ -254,44 +254,42 @@ _interp_without_extrapolation = functools.partial(
 
 
 class BilinearRegridder(Regridder):
-  """Regrid with bilinear interpolation."""
+    """Regrid with bilinear interpolation."""
 
-  @functools.partial(jax.jit, static_argnums=0)
-  def regrid_array(self, field: Array) -> jax.Array:
-
-    # interpolate latitude
-    lat_source = self.source.latitudes
-    lat_target = self.target.latitudes
-    lat_interp = (
-        jnp.interp
-        if self.source.includes_poles
-        else _interp_without_extrapolation
-    )
-    vec_lat_interp = jnp.vectorize(
-        jax.vmap(lat_interp, in_axes=(0, None, None)),
-        signature='(a),(b),(b)->(a)',
-    )
-    field = vec_lat_interp(lat_target, lat_source, field)
-
-    # interpolation longitude
-    lon_source = self.source.longitudes
-    lon_target = self.target.longitudes
-    lon_interp = (
-        functools.partial(jnp.interp, period=360)
-        if self.source.periodic
-        else _interp_without_extrapolation
-    )
-    vec_lon_interp = jnp.vectorize(
-        jax.vmap(
-            jax.vmap(lon_interp, in_axes=(0, None, None)),
-            in_axes=(None, None, -1),
-            out_axes=-1,
-        ),
-        signature='(a),(b),(b,y)->(a,y)',
-    )
-    field = vec_lon_interp(lon_target, lon_source, field)
-
-    return field
+    @functools.partial(jax.jit, static_argnums=0)
+    def regrid_array(self, field: Array) -> jax.Array:
+        """Regrid an array with bilinear interpolation."""
+        # Wrap target longitudes to match source grid phase for periodic grids
+        if self.source.periodic:
+            target_lon_wrapped = _align_phase_with(
+                self.target.longitudes, self.source.longitudes, 360.0
+            )
+        else:
+            target_lon_wrapped = self.target.longitudes
+        
+        # First interpolate along longitude for each latitude
+        # field has shape (..., lon_src, lat_src)
+        interp_lon = jnp.vectorize(
+            lambda lat_idx: _interp_without_extrapolation(
+                target_lon_wrapped,
+                self.source.longitudes,
+                field[..., lat_idx]
+            ),
+            signature='()->(a)'
+        )(jnp.arange(len(self.source.latitudes)))
+        
+        # Then interpolate along latitude for each longitude
+        # Result has shape (..., lon_tgt, lat_tgt)
+        result = jnp.vectorize(
+            lambda lon_idx: _interp_without_extrapolation(
+                self.target.latitudes,
+                self.source.latitudes,
+                interp_lon[..., lon_idx]
+            ),
+            signature='()->(a)'
+        )(jnp.arange(len(target_lon_wrapped)))
+        
+        return result
 
 
 def _assert_increasing(x: np.ndarray) -> None:
