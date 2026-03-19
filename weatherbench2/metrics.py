@@ -1497,24 +1497,20 @@ class EnergyScoreSpread(EnsembleMetric):
 
 
 @dataclasses.dataclass
+@dataclasses.dataclass
 class EnergyScoreSkill(EnsembleMetric):
-  """The skill measure associated with EnergyScore, E‖X - Y‖."""
+    """The skill measure associated with EnergyScore, E‖X - Y‖."""
 
-  def compute_chunk(
-      self,
-      forecast: xr.Dataset,
-      truth: xr.Dataset,
-      region: t.Optional[Region] = None,
-      skipna: bool = False,
-  ) -> xr.Dataset:
-    """Energy score skill, averaged over space, for a time chunk of data."""
-    _get_n_ensemble(forecast, self.ensemble_dim)  # Will raise if no ensembles.
-    return _spatial_average_l2_norm(
-        forecast - truth, region=region, skipna=skipna
-    ).mean(
-        self.ensemble_dim,
-        skipna=skipna,
-    )
+    def compute_chunk(self, forecast: xr.Dataset, truth: xr.Dataset, region:
+        t.Optional[Region]=None, skipna: bool=False) ->xr.Dataset:
+        """Energy score skill, averaged over space, for a time chunk of data."""
+        _get_n_ensemble(forecast, self.ensemble_dim)  # Will raise if no ensembles.
+        
+        return _spatial_average_l2_norm(
+            truth - forecast,
+            region=region,
+            skipna=skipna,
+        )
 
 
 # TODO(shoyer): Consider adding WindVectorEnergyScore based on a pair of wind
