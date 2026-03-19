@@ -2079,7 +2079,7 @@ def central_reliability(hist: xr.Dataset) -> xr.Dataset:
 
   # To efficiently compute the reliability, we use cumsum, rather than directly
   # following the docstring.
-  left_hist = hist.sel(bins=slice(None, n_bins // 2 - 1))
+  left_hist = hist.sel(bins=slice(None, n_bins - 1))
   right_hist = hist.sel(bins=slice(n_bins // 2 + n_bins % 2, None))
   linear_bins = left_hist.bins.data
   probs = (
