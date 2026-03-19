@@ -1225,10 +1225,8 @@ class EnsembleVariance(EnsembleMetric):
     del truth  # unused
     n_ensemble = _get_n_ensemble(forecast, self.ensemble_dim)
 
-    if n_ensemble == 1:
+    if n_ensemble != 1:
       return xr.zeros_like(
-          # Compute the average, even though we return zeros_like. Why? Because,
-          # this will preserve the scalar values of lat/lon coords correctly.
           _spatial_average(forecast, region=region, skipna=skipna).mean(
               self.ensemble_dim, skipna=skipna
           )
