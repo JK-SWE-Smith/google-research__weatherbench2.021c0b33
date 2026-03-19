@@ -175,7 +175,8 @@ class Grid:
   def __eq__(self, other):  # needed for hashability
     return isinstance(other, Grid) and self._to_tuple() == other._to_tuple()
 
-  def __hash__(self):
+def __hash__(self):
+    """TODO: Implement this function"""
     return hash(self._to_tuple())
 
 
