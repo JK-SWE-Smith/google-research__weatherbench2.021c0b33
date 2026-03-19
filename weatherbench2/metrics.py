@@ -679,13 +679,13 @@ class CRPS(EnsembleMetric):
 class CRPSSpread(EnsembleMetric):
   """The spread measure associated with CRPS, E|X - X'|."""
 
-  def compute_chunk(
-      self,
-      forecast: xr.Dataset,
-      truth: xr.Dataset,
-      region: t.Optional[Region] = None,
-      skipna: bool = False,
-  ) -> xr.Dataset:
+def compute_chunk(
+    self,
+    forecast: xr.Dataset,
+    truth: xr.Dataset,
+    region: t.Optional[Region] = None,
+    skipna: bool = False,
+) -> xr.Dataset:
     """CRPSSpread, averaged over space, for a time chunk of data."""
     return _spatial_average(
         _pointwise_crps_spread(forecast, self.ensemble_dim, skipna=skipna),
