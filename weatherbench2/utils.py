@@ -54,7 +54,6 @@ def make_probabilistic_climatology(
   for hour in hours:
     datasets = []
     for year in years:
-      tmp = ds.isel(time=ds.time.dt.hour == hour).sel(time=str(year))
       tmp = tmp.assign_coords(dayofyear=tmp.time.dt.dayofyear).swap_dims(
           {'time': 'dayofyear'}
       )
