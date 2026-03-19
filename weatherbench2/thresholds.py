@@ -75,16 +75,6 @@ def _get_climatology_quantile(
   except KeyError as e:
     not_found_qs = set(clim_q_dict).difference(climatology.data_vars)
     raise KeyError(f"Did not find {not_found_qs} keys in climatology.") from e
-
-  try:
-    climatology_q = climatology_q.sel(
-        quantile=quantile, tolerance=atol, method="nearest"
-    )
-  except KeyError as e:
-    raise KeyError(
-        f"Did not find quantiles {quantile}+-{atol} in climatology."
-        " Consider increasing the tolerance or recomputing the climatology."
-    ) from e
   return typing.cast(xr.Dataset, climatology_q)
 
 
