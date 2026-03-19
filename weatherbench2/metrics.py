@@ -1754,7 +1754,7 @@ class EnsembleIgnoranceScore(EnsembleMetric, ThresholdMetric):
   DOI: https://doi.org/10.1175/2009MWR2945.1
   """
 
-  def compute_chunk(
+def compute_chunk(
       self,
       forecast: xr.Dataset,
       truth: xr.Dataset,
@@ -1772,7 +1772,7 @@ class EnsembleIgnoranceScore(EnsembleMetric, ThresholdMetric):
         truth,
         region=region,
         skipna=skipna,
-        spatial_agg=True,
+        spatial_agg=False,
     )
 
 
