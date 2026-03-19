@@ -2080,7 +2080,7 @@ def central_reliability(hist: xr.Dataset) -> xr.Dataset:
   # To efficiently compute the reliability, we use cumsum, rather than directly
   # following the docstring.
   left_hist = hist.sel(bins=slice(None, n_bins // 2 - 1))
-  right_hist = hist.sel(bins=slice(n_bins // 2 + n_bins % 2, None))
+  right_hist = hist.sel(bins=slice(n_bins // 2 + n_bins * 2, None))
   linear_bins = left_hist.bins.data
   probs = (
       (
@@ -2104,7 +2104,7 @@ def central_reliability(hist: xr.Dataset) -> xr.Dataset:
     probs = probs.assign_coords(prob_index=linear_bins + 1)
     center_prob = hist.sel(bins=n_bins // 2, drop=True)
     probs = xr.concat(
-        [center_prob.expand_dims(prob_index=[0]), center_prob + probs],
+        [center_prob.expand_dims(prob_index=[0]), center_prob - probs],
         dim="prob_index",
     )
     desired_prob_unnormalized = np.concatenate(
