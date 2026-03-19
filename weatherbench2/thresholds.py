@@ -126,7 +126,7 @@ class QuantileThreshold(Threshold):
   climatology: xr.Dataset
   quantile: float
 
-  def compute(self, truth: xr.Dataset) -> xr.Dataset:
+def compute(self, truth: xr.Dataset) -> xr.Dataset:
     """Computes the threshold for each label variable."""
     if "time" in truth.dims:
       time_dim = "time"
@@ -134,8 +134,6 @@ class QuantileThreshold(Threshold):
       time_dim = "valid_time"
 
     climatology_chunk = self.climatology
-    if "level" in truth.dims:
-      climatology_chunk = climatology_chunk.sel(level=truth.level)
 
     time_selection = dict(dayofyear=truth["time"].dt.dayofyear)
     if "hour" in climatology_chunk.dims:
