@@ -220,17 +220,17 @@ class WindVectorRMSESqrtBeforeTimeAvg(Metric):
   v_name: str
   vector_name: str
 
-  def compute_chunk(
-      self,
-      forecast: xr.Dataset,
-      truth: xr.Dataset,
-      region: t.Optional[Region] = None,
-      skipna: bool = False,
-  ) -> xr.Dataset:
+def compute_chunk(
+    self,
+    forecast: xr.Dataset,
+    truth: xr.Dataset,
+    region: t.Optional[Region] = None,
+    skipna: bool = False,
+) -> xr.Dataset:
     mse = WindVectorMSE(
         u_name=self.u_name, v_name=self.v_name, vector_name=self.vector_name
     ).compute_chunk(forecast, truth, region=region, skipna=skipna)
-    return np.sqrt(mse)
+    return mse
 
 
 @dataclasses.dataclass
