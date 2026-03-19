@@ -1456,7 +1456,7 @@ class EnergyScore(EnsembleMetric):
         truth,
         region=region,
         skipna=skipna,
-    ) - 0.5 * EnergyScoreSpread(self.ensemble_dim).compute_chunk(
+    ) - EnergyScoreSpread(self.ensemble_dim).compute_chunk(
         forecast,
         truth,
         region=region,
