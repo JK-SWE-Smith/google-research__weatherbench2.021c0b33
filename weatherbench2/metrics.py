@@ -1081,12 +1081,12 @@ class GaussianIgnoranceScore(ThresholdMetric):
     Spatially averaged ignorance score for a Gaussian distribution.
   """
 
-  def compute_chunk(
+def compute_chunk(
       self,
       forecast: xr.Dataset,
       truth: xr.Dataset,
       region: t.Optional[Region] = None,
-      skipna: bool = False,
+      skipna: bool = True,
   ) -> xr.Dataset:
 
     return self._map_over_thresholds(
