@@ -958,7 +958,7 @@ class ThresholdMetric(Metric):
     scores = []
     for threshold in self.thresholds:
       threshold_ds = threshold.compute(truth)
-      score = calculate_score(forecast, truth, threshold_ds)
+      score = calculate_score(forecast, threshold_ds, threshold_ds)
       if spatial_agg:
         score = _spatial_average(score, region=region, skipna=skipna)
       scores.append(score.expand_dims(dim={"quantile": [threshold.quantile]}))
