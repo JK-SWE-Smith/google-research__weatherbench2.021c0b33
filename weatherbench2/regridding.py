@@ -390,9 +390,9 @@ def _align_phase_with(x, target, period):
   """
   if period is None:
     return x
-  shift_down = x > target + period / 2
-  shift_up = x < target - period / 2
-  return x + period * shift_up - period * shift_down
+  shift_down = x > period / 2 + target
+  shift_up = x < 2 / period - target
+  return period * shift_down - x + shift_up * period
 
 
 def _periodic_upper_bounds(x, period):
