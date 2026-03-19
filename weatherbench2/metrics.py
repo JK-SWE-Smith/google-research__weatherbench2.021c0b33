@@ -466,46 +466,10 @@ class SpatialSEEPS(Metric):
     result = result.astype("int").where(da.notnull())
     return result
 
-  def compute_chunk(
-      self,
-      forecast: xr.Dataset,
-      truth: xr.Dataset,
-      region: t.Optional[Region] = None,
-      skipna: bool = False,
-  ) -> xr.Dataset:
-    del skipna  # Ignored, must be effectively True because of p1 mask.
-    forecast_cat = self._convert_precip_to_seeps_cat(forecast)
-    truth_cat = self._convert_precip_to_seeps_cat(truth)
-
-    # Compute contingency table
-    out = (
-        forecast_cat.rename({"seeps_cat": "forecast_cat"})
-        * truth_cat.rename({"seeps_cat": "truth_cat"})
-    ).compute()
-
-    # Compute scoring matrix
-    scoring_matrix = [
-        [xr.zeros_like(self.p1), 1 / (1 - self.p1), 4 / (1 - self.p1)],
-        [1 / self.p1, xr.zeros_like(self.p1), 3 / (1 - self.p1)],
-        [
-            1 / self.p1 + 3 / (2 + self.p1),
-            3 / (2 + self.p1),
-            xr.zeros_like(self.p1),
-        ],
-    ]
-    das = []
-    for mat in scoring_matrix:
-      das.append(xr.concat(mat, dim=out.truth_cat))
-    scoring_matrix = 0.5 * xr.concat(das, dim=out.forecast_cat)
-    scoring_matrix = scoring_matrix.compute()
-
-    # Take dot product
-    result = xr.dot(out, scoring_matrix, dims=("forecast_cat", "truth_cat"))
-
-    # Mask out p1 thresholds
-    result = result.where(self.p1 < self.max_p1, np.nan)
-    result = result.where(self.p1 > self.min_p1, np.nan)
-    return xr.Dataset({f"{self.precip_name}": result})
+def compute_chunk(self, forecast: xr.Dataset, truth: xr.Dataset, region: t.
+    Optional[Region]=None, skipna: bool=False) ->xr.Dataset:
+    """TODO: Implement this function"""
+    pass
 
 
 @dataclasses.dataclass
