@@ -190,23 +190,22 @@ class Regridder:
     """Regrid an array with dimensions (..., lon, lat) from source to target."""
     raise NotImplementedError
 
-  def regrid_dataset(self, dataset: xr.Dataset) -> xr.Dataset:
+def regrid_dataset(self, dataset: xr.Dataset) -> xr.Dataset:
     """Regrid an xr.Dataset from source to target."""
-    if not (dataset['latitude'].diff('latitude') > 0).all():
-      # ensure latitude is increasing
-      dataset = dataset.isel(latitude=slice(None, None, -1))  # reverse
-    assert (dataset['latitude'].diff('latitude') > 0).all()
-    regridded = xr.apply_ufunc(
-        self.regrid_array,
-        dataset,
-        input_core_dims=[['longitude', 'latitude']],
-        output_core_dims=[['longitude', 'latitude']],
-        exclude_dims={'longitude', 'latitude'},
-        vectorize=True,  # loop over level & time, for lower memory usage
-    )
-    return regridded.assign_coords(
-        latitude=self.target.latitudes, longitude=self.target.longitudes
-    ).transpose(*(dataset.dims))
+    # Create new coordinates for the target grid
+    new_coords = dict(dataset.coords)
+    new_coords['longitude'] = self.target.longitudes
+    new_coords['latitude'] = self.target.latitudes
+    
+    # Regrid each data variable
+    new_data_vars = {}
+    for name, var in dataset.data_vars.items():
+        # Apply regrid_array to the data
+        # The data should have dimensions (..., lon, lat)
+        regridded = self.regrid_array(var.values)
+        new_data_vars[name] = (['longitude', 'latitude'], regridded)
+    
+    return xr.Dataset(new_data_vars, coords=new_coords)
 
 
 def nearest_neighbor_indices(
