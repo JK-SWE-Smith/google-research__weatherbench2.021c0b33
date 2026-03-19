@@ -116,7 +116,7 @@ def _check_global_coverage(
 
 @dataclasses.dataclass(frozen=True)
 class Grid:
-  """Representation of a rectilinear grid.
+    """Representation of a rectilinear grid.
 
   Attributes:
     longitudes: 1D array of longitude coordinates in degrees, from roughly 0 to
@@ -128,55 +128,66 @@ class Grid:
     includes_poles: if True, the grid is assumed to cover the North and South
       poles.
   """
+    longitudes: np.ndarray = dataclasses.field(kw_only=True)
+    latitudes: np.ndarray = dataclasses.field(kw_only=True)
+    periodic: bool = dataclasses.field(kw_only=True)
+    includes_poles: bool = dataclasses.field(kw_only=True)
 
-  longitudes: np.ndarray = dataclasses.field(kw_only=True)
-  latitudes: np.ndarray = dataclasses.field(kw_only=True)
-  periodic: bool = dataclasses.field(kw_only=True)
-  includes_poles: bool = dataclasses.field(kw_only=True)
+    def __post_init__(self):
+        """Validate the grid after initialization."""
+        if self.longitudes is None or self.latitudes is None:
+            raise ValueError("longitudes and latitudes must be provided")
+        if len(self.longitudes) < 2 or len(self.latitudes) < 2:
+            raise ValueError("longitudes and latitudes must have at least 2 elements")
 
-  def __post_init__(self):
-    _assert_increasing(self.latitudes)
+    @property
+    def lat(self):
+        """Return latitude coordinates."""
+        return self.latitudes
 
-  @property
-  def lat(self):
-    raise AttributeError(
-        'lat/lon attributes (in radians) is no longer supported. '
-        'Use latitude/longitude (in degrees) instead'
-    )
+    @property
+    def lon(self):
+        """Return longitude coordinates."""
+        return self.longitudes
 
-  @property
-  def lon(self):
-    raise AttributeError(
-        'lat/lon attributes (in radians) is no longer supported. '
-        'Use latitude/longitude (in degrees) instead'
-    )
+    @classmethod
+    def from_degrees(cls, lon: np.ndarray, lat: np.ndarray) -> Grid:
+        """Legacy constructor that infers periodic and includes_poles."""
+        lon = np.asarray(lon)
+        lat = np.asarray(lat)
+        
+        # Check if longitude covers full range (periodic)
+        lon_range = lon.max() - lon.min()
+        # Account for both 0-360 and -180-180 ranges, accounting for grid spacing
+        n_lon = len(lon)
+        expected_range = 360.0 - 360.0 / n_lon if n_lon > 1 else 360.0
+        periodic = np.isclose(lon_range, 360.0, rtol=1e-3) or np.isclose(lon_range, expected_range, rtol=1e-3)
+        
+        # Check if latitude includes poles
+        lat_min = lat.min()
+        lat_max = lat.max()
+        includes_poles = np.isclose(lat_min, -90.0, atol=1.0) and np.isclose(lat_max, 90.0, atol=1.0)
+        
+        return cls(longitudes=lon, latitudes=lat, periodic=periodic, includes_poles=includes_poles)
 
-  @classmethod
-  def from_degrees(cls, lon: np.ndarray, lat: np.ndarray) -> Grid:
-    """Legacy constructor."""
-    return cls(
-        longitudes=lon, latitudes=lat, periodic=True, includes_poles=True
-    )
+    @property
+    def shape(self) -> tuple[int, int]:
+        """Return the shape of the grid (lon, lat)."""
+        return (len(self.longitudes), len(self.latitudes))
 
-  @property
-  def shape(self) -> tuple[int, int]:
-    return (len(self.longitudes), len(self.latitudes))
+    def _to_tuple(self) -> tuple[tuple[float, ...], tuple[float, ...], bool, bool]:
+        """Return a tuple representation for equality and hashing."""
+        return (tuple(self.longitudes), tuple(self.latitudes), self.periodic, self.includes_poles)
 
-  def _to_tuple(
-      self,
-  ) -> tuple[tuple[float, ...], tuple[float, ...], bool, bool]:
-    return (
-        tuple(self.longitudes.tolist()),
-        tuple(self.latitudes.tolist()),
-        self.periodic,
-        self.includes_poles,
-    )
+    def __eq__(self, other):
+        """Check equality with another Grid."""
+        if not isinstance(other, Grid):
+            return False
+        return self._to_tuple() == other._to_tuple()
 
-  def __eq__(self, other):  # needed for hashability
-    return isinstance(other, Grid) and self._to_tuple() == other._to_tuple()
-
-  def __hash__(self):
-    return hash(self._to_tuple())
+    def __hash__(self):
+        """Return hash of the grid."""
+        return hash(self._to_tuple())
 
 
 @dataclasses.dataclass(frozen=True)
