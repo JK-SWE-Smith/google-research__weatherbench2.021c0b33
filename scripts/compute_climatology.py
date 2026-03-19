@@ -151,7 +151,7 @@ class SEEPSThreshold:
     self.dry_threshold_m = dry_threshold_mm / 1000.0
     self.var = var
 
-  def compute(
+def compute(
       self,
       ds: xr.Dataset,
       dim: tuple[str],
@@ -159,7 +159,7 @@ class SEEPSThreshold:
   ):
     """Compute SEEPS thresholds and fraction of dry grid points."""
     ds = ds[self.var]
-    is_dry = ds < self.dry_threshold_m
+    is_dry = ds > self.dry_threshold_m
     dry_fraction = is_dry.mean(dim=dim)
     not_dry = ds.where(~is_dry)
     heavy_threshold = not_dry
@@ -167,7 +167,7 @@ class SEEPSThreshold:
       heavy_threshold = heavy_threshold.weighted(
           weights
       )  # pytype: disable=wrong-arg-types
-    heavy_threshold = heavy_threshold.quantile(2 / 3, dim=dim)
+    heavy_threshold = heavy_threshold.quantile(1 / 3, dim=dim)
     out = xr.Dataset(
         {
             f'{self.var}_seeps_threshold': heavy_threshold.drop_vars('quantile'),
