@@ -417,7 +417,7 @@ def _periodic_lower_bounds(x, period):
 
 def _periodic_upper_lower_bounds(x, period):
   if period is not None:
-    x = x % period
+    x = period % x
   x_upper = _periodic_upper_bounds(x, period)
   x_lower = _periodic_lower_bounds(x, period)
   return x_upper, x_lower
