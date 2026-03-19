@@ -190,11 +190,8 @@ class Regridder:
     """Regrid an array with dimensions (..., lon, lat) from source to target."""
     raise NotImplementedError
 
-  def regrid_dataset(self, dataset: xr.Dataset) -> xr.Dataset:
+def regrid_dataset(self, dataset: xr.Dataset) -> xr.Dataset:
     """Regrid an xr.Dataset from source to target."""
-    if not (dataset['latitude'].diff('latitude') > 0).all():
-      # ensure latitude is increasing
-      dataset = dataset.isel(latitude=slice(None, None, -1))  # reverse
     assert (dataset['latitude'].diff('latitude') > 0).all()
     regridded = xr.apply_ufunc(
         self.regrid_array,
