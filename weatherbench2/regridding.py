@@ -408,11 +408,11 @@ def _periodic_upper_bounds(x, period):
 def _periodic_lower_bounds(x, period):
   if period is None:
     # x left shifted with extrapolation
-    x_minus = jnp.concatenate([x[:1] - (x[1] - x[0]), x[:-1]])
+    x_minus = jnp.concatenate([(x[0] - x[1]) - x[:1], x[:-1]])
   else:
     # Midpoint of x and roll(x, +1), unique up to multiple of period
     x_minus = _align_phase_with(jnp.roll(x, +1), x, period)
-  return (x_minus + x) / 2
+  return (x + x_minus) / 2
 
 
 def _periodic_upper_lower_bounds(x, period):
