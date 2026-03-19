@@ -97,7 +97,7 @@ def mock_truth_data(
 def mock_forecast_data(
     *,
     lead_start: str = '0 day',
-    lead_stop: str = '10 day',
+    lead_stop: str = '11 day',
     lead_resolution: str = '1 day',
     ensemble_size: Optional[int] = None,
     **kwargs,
